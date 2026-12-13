@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Demo checkout</title>
+<link rel="stylesheet" href="../site.css">
+<style>
+body{background:#fafafa}main{max-width:420px;padding-top:32px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
+.banner{background:#fff4e5;color:#7a4a00;font-size:13px;border-radius:8px;padding:8px 10px;margin-bottom:16px}
+.sum{display:flex;justify-content:space-between;font-size:14px;margin:4px 0}.sum b{font-size:20px}
+.pay{width:100%;justify-content:center;margin-top:18px;height:44px;font-size:15px}
+.done{text-align:center}.done h1{font-size:22px;margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+  <div class="card" id="form">
+    <div class="banner">Demo checkout. No money moves and nothing is saved. Real buttons send buyers to the creator's own GitHub Sponsors, Stripe or PayPal page instead.</div>
+    <div class="sum"><span id="what"></span><b id="amount"></b></div>
+    <div class="sum muted"><span>To</span><span id="to"></span></div>
+    <form id="f" novalidate>
+      <label for="email">Email</label>
+      <input id="email" type="email" value="buyer@example.com" autocomplete="off">
+      <label for="cc">Card <small>(test card)</small></label>
+      <input id="cc" value="4242 4242 4242 4242" inputmode="numeric" autocomplete="off">
+      <div class="row">
+        <div><label for="exp">Expiry</label><input id="exp" value="12/34" autocomplete="off"></div>
+        <div><label for="cvc">CVC</label><input id="cvc" value="123" autocomplete="off"></div>
+      </div>
+      <p class="err" id="err" hidden></p>
+      <button class="btn pay" id="paybtn" type="submit"></button>
+    </form>
+  </div>
+  <div class="card done" id="ok" hidden>
+    <h1>Thanks!</h1>
+    <p id="okline"></p>
+    <p class="muted" style="font-size:13px">This was a demo, so nothing was charged.</p>
+    <p><a href="../start/">Make a button for yourself</a></p>
+  </div>
+</main>
+<script src="../widget.js"></script>
+<script>
+(function () {
+  var BMC = window.BuyMeCompute;
+  var q = new URLSearchParams(location.search);
+  var name = (q.get('name') || 'the creator').slice(0, 60);
+  var unit = (q.get('unit') || 'GPU-hour').slice(0, 30);
+  var units = Math.max(1, Math.min(1000, parseInt(q.get('units'), 10) || 1));
+  var amount = Math.max(0.01, Math.min(1e7, parseFloat(q.get('amount')) || 1));
+  var $ = function (id) { return document.getElementById(id); };
+  $('what').textContent = units + ' ' + BMC.plural(unit, units);
+  $('amount').textContent = BMC.money(amount);
+  $('to').textContent = name;
+  $('paybtn').textContent = 'Pay ' + BMC.money(amount);
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var cc = $('cc').value.replace(/\s+/g, '');
+    var err = $('err');
+    // Same behaviour as Stripe's test cards: 4242... succeeds, 4000 0000 0000 0002 is declined.
+    if (cc === '4000000000000002') { err.hidden = false; err.textContent = 'Your card was declined (test card 4000 0000 0000 0002).'; return; }
+    if (!/^\d{16}$/.test(cc)) { err.hidden = false; err.textContent = 'Enter a 16-digit test card number, like 4242 4242 4242 4242.'; return; }
+    err.hidden = true;
+    $('paybtn').disabled = true; $('paybtn').textContent = 'Paying…';
+    setTimeout(function () {
+      $('form').hidden = true; $('ok').hidden = false;
+      $('okline').textContent = 'You bought ' + name + ' ' + units + ' ' + BMC.plural(unit, units) + ' (' + BMC.money(amount) + ').';
+    }, 700);
+  });
+})();
+</script>
+</body>
+</html>

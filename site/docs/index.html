@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Creator guide · Buy Me Compute</title>
+<meta name="description" content="Choose a badge, add your payment link, and share it on your site, in a README, or anywhere you can paste a link.">
+<meta name="theme-color" content="#000">
+<link rel="canonical" href="https://buymecompute.dev/docs/">
+<link rel="icon" href="../studio/chip.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../product.css?v=1">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body class="product">
+<header class="top">
+  <a class="pill brand" href="../"><span class="logo" aria-hidden="true"></span>Buy Me Compute</a>
+  <nav class="pill" aria-label="Main"><a href="../?stickers">Badges</a><a href="../start/">Set up</a><a href="./" aria-current="page">Docs</a></nav>
+</header>
+
+<main class="product-page">
+  <header class="page-intro">
+    <h1>Creator guide</h1>
+    <p>Make a Buy Me Compute badge so people can tip you through a payment account you already use.</p>
+  </header>
+
+  <div class="guide-layout">
+    <nav class="guide-nav" aria-labelledby="guide-nav-title">
+      <h2 id="guide-nav-title">On this page</h2>
+      <ul>
+        <li><a href="#setup">Set up your badge</a></li>
+        <li><a href="#payment-links">Get a payment link</a></li>
+        <li><a href="#apple-pay">Accept Apple Pay</a></li>
+        <li><a href="#zelle">Receive through Zelle</a></li>
+        <li><a href="#embed">Share or embed</a></li>
+        <li><a href="#money">Payments and safety</a></li>
+        <li><a href="#config">Classic badges</a></li>
+        <li><a href="#self-host">Self-host</a></li>
+      </ul>
+    </nav>
+
+    <div class="guide-article">
+      <section class="surface" aria-labelledby="setup">
+        <h2 id="setup">Set up your badge</h2>
+        <ol class="guide-steps">
+          <li><strong>Choose a design.</strong> Pick a preset or open <b>Gallery</b> and select a badge to return to setup. If you start in the <a href="../?stickers">badge gallery</a>, choose <b>Add</b> on your design.</li>
+          <li><strong>Add a way to pay.</strong> Paste a <a href="#payment-links">public payment link</a> or choose <a href="#zelle">Zelle</a> to enter your enrolled email or U.S. mobile number.</li>
+          <li><strong>Share it.</strong> Choose <b>Copy payment link</b> and paste it in a message or your bio, or <a href="#embed">add the badge to your project</a>.</li>
+        </ol>
+        <a class="glass-button primary" href="../start/">Set up a badge</a>
+      </section>
+
+      <section aria-labelledby="payment-links">
+        <h2 id="payment-links">Get a payment link</h2>
+        <p id="rails">Already have a public link where people can pay you? Paste it into setup. You can also choose your provider there to see the format it accepts.</p>
+        <dl class="guide-providers">
+          <div>
+            <dt>Stripe</dt>
+            <dd>Create a <a href="https://docs.stripe.com/payment-links/create">Stripe Payment Link</a> to accept cards and <a href="#apple-pay">Apple Pay</a> where eligible. Paste the link from <code>buy.stripe.com</code> or <code>donate.stripe.com</code>.</dd>
+          </div>
+          <div>
+            <dt>PayPal</dt>
+            <dd>Copy the public link from your <a href="https://www.paypal.com/paypalme/">PayPal.Me profile</a>. To request a positive amount in your default currency, append it, as in <code>paypal.me/YourName/25</code>. Add a three-letter currency code to request a specific currency, as in <code>paypal.me/YourName/25AUD</code>. Check currency availability with your sender. See <a href="https://www.paypal.com/us/cshelp/article/paypalme-frequently-asked-questions-help432">PayPal.Me’s instructions</a>.</dd>
+          </div>
+          <div>
+            <dt>GitHub Sponsors</dt>
+            <dd>After <a href="https://docs.github.com/en/sponsors/receiving-sponsorships-through-github-sponsors/setting-up-github-sponsors-for-your-personal-account">setting up GitHub Sponsors</a> and getting approved, copy your public Sponsors profile link.</dd>
+          </div>
+        </dl>
+        <p>If a username resembles a wallet address or a phone number, paste its full public payment link. If setup flags unsupported request parameters, copy the provider’s plain public payment link.</p>
+        <p>Availability, account requirements, fees, and supported payment methods depend on the provider and where you and your supporters live.</p>
+      </section>
+
+      <section aria-labelledby="apple-pay">
+        <h2 id="apple-pay">Accept Apple Pay with Stripe</h2>
+        <p>Stripe hosts checkout for your badge. You can use your existing Stripe Payment Link without registering your site with Apple.</p>
+        <ol class="guide-steps">
+          <li>For a new tip link, <a href="https://dashboard.stripe.com/payment-links/create/customer-chooses-pricing">create a Payment Link in Stripe</a>. Choose <b>Customers choose what to pay</b> for one-time tips, add a title and copy the live link.</li>
+          <li>In <a href="../start/">setup</a>, paste the link. If you use multiple providers, supporters choose <b>Continue with Stripe</b> first.</li>
+          <li>Open the finished badge on a compatible device. Look for <b>Apple Pay</b> on Stripe’s checkout. Check the recipient and amount before paying.</li>
+        </ol>
+        <p>Stripe decides which options to show based on the account, payment, region, browser and device. Try Safari with an eligible card in Apple Wallet. Some <a href="https://support.apple.com/en-us/102626">other browsers</a> offer a code to scan with an iPhone or iPad.</p>
+        <p>If it’s missing, check your Stripe payment method settings and <a href="https://docs.stripe.com/testing/wallets">Stripe’s wallet requirements</a>. Supporters can use another option shown at checkout.</p>
+      </section>
+
+      <section aria-labelledby="zelle">
+        <h2 id="zelle">Receive through Zelle</h2>
+        <p>Enroll in Zelle through your bank or credit union. In setup, choose <b>Zelle</b> and enter the enrolled email or U.S. mobile number you’re comfortable sharing publicly. Anyone who opens your badge or share link can see and copy it.</p>
+        <p>Supporters copy the recipient’s email or number and paste it into Zelle in their own banking app. They need an eligible U.S. account and should confirm the recipient name before sending. Zelle says to send only to people you know and trust. It offers no purchase protection, and payments to enrolled recipients can’t be canceled. See <a href="https://www.zelle.com/faq/how-do-i-use-zelle-qr-code">Zelle’s guidance on sending and receiving</a>.</p>
+      </section>
+
+      <section aria-labelledby="embed">
+        <h2 id="embed">Share or embed your badge</h2>
+        <dl class="guide-formats">
+          <div>
+            <dt>Link</dt>
+            <dd>Choose <b>Copy payment link</b> and paste it into a message, your bio, or a link field in your site builder. If your editor supports image links, download the badge, upload the image, and use the copied link as its destination. Gallery badges download as high-resolution (6×) PNGs.</dd>
+          </div>
+          <div>
+            <dt>Embed code</dt>
+            <dd>Choose <b>HTML</b> for a website or <b>GitHub README</b> for a project README, then paste the exported code where you want the badge. If the README snippet refers to <code>buymecompute-badge.svg</code>, save the downloaded badge under that name beside the README. If you choose a component format, add the exported component and render it where you want the badge.</dd>
+          </div>
+          <div>
+            <dt>Agent prompt</dt>
+            <dd>Copy the prompt into the coding agent working on your site or README. Include the exported badge if the prompt calls for an image file and keep the payment link as provided.</dd>
+          </div>
+        </dl>
+        <h3>Preview it before sharing</h3>
+        <p>Open the link or activate your installed badge by clicking it or using the keyboard. By default, a single web payment link takes people straight to your provider. Multiple payment options, wallet addresses, and Zelle open a page where people can select a provider, open a supported app, or copy the recipient details. Follow the intended option and check the recipient and any preset amount on the provider’s page.</p>
+
+        <h3>Keep the same link when payment details change</h3>
+        <p>In setup, expand <b>Manage links on GitHub</b>. Download <code>buymecompute.json</code>, put it at the root of a public repo’s default branch, and choose <b>Verify repository</b>. This checks that the file currently matches your badge and payment details. The resulting badge reads the public config and uses a hosted payment page even with just one provider. Use separate repositories for the current setup and classic compute-tier configs.</p>
+        <p>If you share a payment chooser link without a repo, replace the link wherever you posted it when the payment details change.</p>
+      </section>
+
+      <section aria-labelledby="money">
+        <h2 id="money">Payments and safety</h2>
+        <p>Supporters send you a cash tip through your provider or transfer to the payment address you supplied. They receive no GPU time or provider credits. Buy Me Compute requires no account and charges no checkout fee. Use your payment provider for payment records, receipts, taxes, refunds, and disputes.</p>
+        <p id="safety"><strong>When you pay.</strong> Use the badge or link the creator shared and confirm the recipient, amount, and, for wallet transfers, network before paying. A repo-backed link identifies the public repository supplying the payment details. Confirm who receives the payment with your payment provider.</p>
+        <p id="limits"><strong>When you publish.</strong> Use only public checkout links, handles, or addresses. Anyone with the chooser link or access to the public repo can read the payment details you entered. Keep API keys and payment credentials out of both.</p>
+        <p>For Solana, copy your wallet’s mainnet receiving address from your wallet app. The address format alone cannot establish who controls it. Studio blocks the <a href="https://solana.com/developers/docs/core/programs/builtin-programs">Solana System Program address</a>.</p>
+      </section>
+
+      <section aria-labelledby="config">
+        <h2 id="config">Existing compute-tier badges</h2>
+        <p>The <a href="../start/classic.html">classic setup</a> supports presets in compute units using the original widget and a public <code>buymecompute.json</code>. Put the config at the root of the repo’s default branch and use <code>/pay/?gh=owner/repository</code> for the hosted tier page. Classic setup exports the original link, README image, HTML, and version-pinned widget. The <a href="../pay/?demo">classic demo</a> uses a pretend checkout.</p>
+        <p>In classic setup, PayPal.Me requests the selected U.S. dollar amount and GitHub Sponsors rounds it up to whole dollars. Stripe determines the amount at checkout. The widget passes the selected tier in Stripe’s <code>client_reference_id</code> for tracking. If you use one Stripe link for multiple tiers, choose a link where supporters enter the amount and ask them to confirm the total at checkout. See <a href="https://docs.stripe.com/payment-links/url-parameters">Stripe’s Payment Links documentation</a>.</p>
+      </section>
+
+      <section aria-labelledby="self-host">
+        <h2 id="self-host">Self-host</h2>
+        <p>Serve the <code>site/</code> folder from a static host. The setup page generates links using the origin and path it’s served from.</p>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

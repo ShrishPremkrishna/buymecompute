@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000">
+<title>Set up your badge · Buy Me Compute</title>
+<link rel="icon" href="../studio/chip.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/geist-400-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../product.css?v=1">
+<link rel="stylesheet" href="../studio/studio.css?v=5">
+</head>
+<body class="product">
+<header class="top">
+  <a class="pill brand" href="../"><span class="logo" aria-hidden="true"></span>Buy Me Compute</a>
+  <nav class="pill" aria-label="Main">
+    <a id="studio-gallery" href="../?stickers">Badges</a>
+    <a id="studio-home" href="../start/" aria-current="page">Set up</a>
+    <a id="studio-docs" href="../docs/">Docs</a>
+  </nav>
+</header>
+
+<main class="product-page" id="studio">
+  <header class="page-intro">
+    <h1>Set up your badge</h1>
+    <p>Pick a design and tell people where to send a tip.</p>
+  </header>
+  <div class="studio-grid">
+    <div id="designer" class="surface">
+      <section aria-labelledby="design-title">
+        <h2 id="design-title">Choose a badge</h2>
+        <div class="presets" id="presets" role="group" aria-label="Badge designs"></div>
+        <details id="customize">
+          <summary>Customize the design</summary>
+          <p id="customize-note" class="hint" hidden></p>
+          <button id="custom-design" class="glass-button" type="button" hidden>Create a custom design</button>
+          <div class="fields custom-fields">
+            <label class="wide">Badge text<input id="badge-text" maxlength="30" type="text"></label>
+            <label>Background<input id="badge-background" type="color"></label>
+            <label>Text color<input id="badge-ink" type="color"></label>
+            <label>Shape<select id="badge-shape"><option value="pill">Pill</option><option value="rounded">Rounded</option><option value="square">Square</option></select></label>
+            <label>Finish<select id="badge-depth"><option value="flat">Flat</option><option value="raised">Raised</option></select></label>
+          </div>
+        </details>
+      </section>
+      <form id="setup-form" novalidate>
+        <div class="section-head">
+          <h2>Receive tips</h2>
+          <a href="../docs/#payment-links">Get a payment link</a>
+        </div>
+        <ul id="methods" aria-label="Added payment methods"></ul>
+        <p class="hint" id="draft-error" data-state="error" role="status" hidden></p>
+        <button class="text-action" type="button" id="discard-draft" hidden>Discard saved draft</button>
+        <div class="payment-fields">
+          <label>Provider<select id="payment-type"><option value="">Auto-detect</option></select></label>
+          <label><span id="payment-input-label">Payment link or handle</span>
+            <input id="payment-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="paypal.me/yourname" aria-describedby="payment-feedback publication-notice">
+          </label>
+        </div>
+        <div class="payment-actions">
+          <p class="hint" id="payment-feedback" aria-live="polite"></p>
+          <button id="setup-apple-pay" type="button" class="text-action" hidden>Set up Apple Pay</button>
+          <button id="add-payment" class="text-action" type="button" hidden>+ Add another</button>
+        </div>
+        <p class="hint" id="stripe-help" hidden>
+          <span id="stripe-create"><a id="create-stripe-link" target="_blank" rel="noopener noreferrer">Create a Stripe Payment Link ↗</a> and paste it above.</span>
+          <a href="../docs/#apple-pay">How Apple Pay works</a>
+        </p>
+        <button class="glass-button" type="button" id="review-share" hidden>Share your badge ↓</button>
+        <details>
+          <summary>Creator details <span>Optional</span></summary>
+          <div class="fields">
+            <label>Display name<input id="creator-name" type="text" maxlength="60" autocomplete="nickname" placeholder="Alex Chen"></label>
+            <label>What are you making?<input id="creator-for" type="text" maxlength="140" placeholder="Open-source tools"></label>
+          </div>
+        </details>
+      </form>
+    </div>
+
+    <aside class="surface preview" aria-label="Badge preview and sharing">
+      <div class="badge-stage">
+        <div id="badge-preview"></div>
+        <canvas class="glass-rim" aria-hidden="true"></canvas>
+      </div>
+      <div class="preview-body">
+        <p id="preview-hint" class="hint">Add a payment link to share your badge.</p>
+        <section id="exporter" aria-labelledby="export-title" hidden>
+          <h2 id="export-title" tabindex="-1">Share your badge</h2>
+          <p class="publication-notice" id="publication-notice" role="status" hidden></p>
+          <div class="modes" role="group" aria-label="Share format">
+            <button id="link-mode" type="button" aria-pressed="true">Link</button>
+            <button id="code-mode" type="button" aria-pressed="false">Embed code</button>
+            <button id="prompt-mode" type="button" aria-pressed="false">Agent prompt</button>
+          </div>
+          <div id="install">
+            <label>Where will the badge go?<select id="platform"></select></label>
+            <p class="hint" id="export-note"></p>
+            <pre class="export-output" tabindex="0" aria-label="Export text"><code id="output"></code></pre>
+          </div>
+          <div id="destination">
+            <a id="open-support" target="_blank" rel="noopener noreferrer"></a>
+            <div id="support-preview"></div>
+          </div>
+          <p id="export-error" class="hint" role="alert" hidden></p>
+          <div class="export-actions">
+            <button class="glass-button primary" type="button" id="copy-link">Copy payment link</button>
+            <button class="glass-button primary" type="button" id="copy-export" hidden>Copy code</button>
+            <span id="copy-status" role="status"></span>
+          </div>
+        </section>
+        <a id="download-badge" class="download" download>Download badge</a>
+        <details class="advanced-export" hidden>
+          <summary>Manage links on GitHub</summary>
+          <p class="hint">Add the file to a public repository, then verify it here. You can update payment details there without replacing the badge.</p>
+          <label>Public repository<input id="repo" placeholder="owner/repository" spellcheck="false" aria-describedby="repo-error"></label>
+          <p id="repo-error" class="hint" aria-live="polite"></p>
+          <a id="repo-classic" hidden>Open the compute-tier payment page</a>
+          <button class="text-action" type="button" id="download-config">Download buymecompute.json</button>
+          <button class="glass-button" type="button" id="verify-repo" disabled>Verify repository</button>
+        </details>
+      </div>
+    </aside>
+  </div>
+</main>
+<script type="module" src="../studio/studio.mjs?v=7"></script>
+</body>
+</html>

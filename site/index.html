@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Buy Me Compute</title>
+<meta name="description" content="Share a badge to collect tips for your compute. Supporters pay you directly through your payment provider.">
+<link rel="canonical" href="https://buymecompute.dev/">
+<link rel="icon" href="studio/chip.svg" type="image/svg+xml">
+<meta name="theme-color" content="#000">
+<link rel="preload" href="fonts/geist-400-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="product.css?v=1">
+<link rel="stylesheet" href="landing.css?v=10">
+</head>
+<body>
+<svg class="material-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <!-- Opposing cuts in the actual glyph mask pick up the dark ceiling and bright lower rim. -->
+  <filter id="engraving" x="-5%" y="-20%" width="110%" height="140%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+    <feOffset in="SourceAlpha" dx=".00075" dy=".011" result="down"/>
+    <feComposite in="SourceAlpha" in2="down" operator="out" result="top"/>
+    <feFlood flood-color="#172934" flood-opacity=".61"/>
+    <feComposite in2="top" operator="in" result="shade"/>
+    <feOffset in="SourceAlpha" dx="-.00125" dy="-.012" result="up"/>
+    <feComposite in="SourceAlpha" in2="up" operator="out" result="bottom"/>
+    <feFlood flood-color="#f7fdff"/>
+    <feComposite in2="bottom" operator="in" result="light"/>
+    <feOffset in="SourceAlpha" dx=".00092" dy=".0025" result="right"/>
+    <feComposite in="SourceAlpha" in2="right" operator="out" result="left"/>
+    <feFlood flood-color="#f2fcff" flood-opacity=".76"/>
+    <feComposite in2="left" operator="in" result="glint"/>
+    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="glint"/><feMergeNode in="shade"/><feMergeNode in="light"/></feMerge>
+  </filter>
+  <filter id="engraving-fine" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="1" result="cut-shape"/>
+    <feComposite in="cut-shape" in2="SourceAlpha" operator="out" result="wall"/>
+    <feFlood flood-color="#071419" flood-opacity=".95" result="wall-color"/>
+    <feComposite in="wall-color" in2="wall" operator="in" result="inner-wall"/>
+    <feComponentTransfer in="SourceGraphic" result="frost">
+      <feFuncA type="linear" slope=".82"/>
+    </feComponentTransfer>
+    <feOffset in="SourceAlpha" dx="-.24" dy="-.34" result="catch-offset"/>
+    <feComposite in="SourceAlpha" in2="catch-offset" operator="out" result="catch-edge"/>
+    <feFlood flood-color="#e8f9ff" flood-opacity=".55" result="light"/>
+    <feComposite in="light" in2="catch-edge" operator="in" result="inner-light"/>
+    <feMerge><feMergeNode in="inner-wall"/><feMergeNode in="frost"/><feMergeNode in="inner-light"/></feMerge>
+  </filter>
+</svg>
+<div class="bg" aria-hidden="true"></div>
+<div class="field" id="field" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="pill brand" href="./" aria-label="Buy Me Compute"><span class="logo" aria-hidden="true"></span><span class="brand-text">Buy Me Compute</span></a>
+  <a id="star-link" class="pill" aria-label="Star on GitHub" title="Star on GitHub" target="_blank" rel="noopener noreferrer" hidden>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3 6.4 7 1-5 5 1.15 7L12 18l-6.15 3.4L7 14.4l-5-5 7-1Z"/></svg>
+    <span>Star<span class="star-site"> on GitHub</span></span>
+  </a>
+  <nav class="pill" aria-label="Main"><a href="?stickers">Badges</a><a href="start/">Set up</a><a href="docs/">Docs</a></nav>
+</header>
+
+<main class="hero">
+  <section class="chip" id="chip" aria-labelledby="title">
+    <div class="glass" aria-hidden="true">
+      <div class="glass-lens"></div>
+      <canvas class="glass-rim"></canvas>
+    </div>
+    <h1 id="title">Buy Me Compute</h1>
+    <p class="sub">Ask the internet to fund your next<span class="sr"> project.</span></p>
+    <div class="slot" id="slot" aria-hidden="true"><noscript>PROTEIN FOLDING</noscript></div>
+    <div class="cta">
+      <a class="btn" id="cta" href="start/">Set up yours<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a class="more" href="#how">How it works</a>
+    </div>
+  </section>
+</main>
+
+<section class="how" id="how" aria-labelledby="how-title">
+  <div class="panel">
+    <header class="how-heading">
+      <h2 id="how-title">How it works</h2>
+      <p>Give people a way to tip for your compute through a payment account you already use.</p>
+    </header>
+    <ol class="how-steps">
+      <li><h3>Choose your badge</h3><p>Pick an original design from the gallery or make it your own in the studio.</p></li>
+      <li><h3>Add a way to pay</h3><p>Paste a public payment link or select Zelle to share the email or U.S. mobile number you enrolled.</p></li>
+      <li><h3>Put it out there</h3><p>Share the link, paste the badge into your site or README, or copy a prompt for your coding agent.</p></li>
+    </ol>
+    <div class="how-details">
+      <div><h3>What supporters see</h3><p>One web payment link opens the provider directly. With multiple options, a wallet address, or Zelle, the badge opens a small payment chooser.</p></div>
+      <div><h3>Where the money goes</h3><p>Supporters pay you through your provider. You can make a badge without a Buy Me Compute account or a GitHub repo.</p></div>
+    </div>
+    <div class="how-actions">
+      <a class="btn" href="start/">Make a badge <span aria-hidden="true">→</span></a>
+      <a class="guide-link" href="docs/">Read the creator guide <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+  <footer><a href="docs/">Docs</a><a href="start/">Set up</a><a href="pay/?demo">Demo checkout</a><span>MIT</span></footer>
+</section>
+
+<div class="sticker-inspector" id="sticker-inspector" role="group" aria-label="Selected badge" hidden>
+  <div class="mounted-art" aria-hidden="true"></div>
+  <canvas class="glass-rim" aria-hidden="true"></canvas>
+  <a class="action glass-button" id="add-badge" href="start/" inert>Add</a>
+</div>
+
+<script src="landing.config.js?v=3"></script>
+<script type="module" src="landing.js?v=10"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "Ada Lovelace",
+  "for": "training small models on public-domain books",
+  "unit": { "label": "H100-hour", "price": 2.5 },
+  "tiers": [1, 4, 10],
+  "pay": {
+    "github": "ada",
+    "stripe": "https://buy.stripe.com/abc123",
+    "paypal": "adalovelace"
+  },
+  "ran": [
+    { "date": "2026-11-30", "units": 6, "what": "LoRA fine-tune of a 1B model" }
+  ]
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Buy me compute</title>
+<link rel="icon" href="../studio/chip.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../product.css?v=1">
+<link rel="stylesheet" href="../studio/studio.css?v=5">
+</head>
+<body class="product support-page">
+<main>
+  <a class="pill brand" href="../"><span class="logo" aria-hidden="true"></span>Buy Me Compute</a>
+  <section class="surface support-card" id="support" aria-live="polite">
+    <p>Loading payment options…</p>
+    <noscript><p>Enable JavaScript to open this payment page.</p></noscript>
+  </section>
+</main>
+<script type="module">
+import { decodeProfile, supporterTitle } from '../studio/profile.mjs?v=7';
+import { classicSupportUrl, loadRepoConfig } from '../studio/repo.mjs?v=7';
+import { element, renderSupporter } from '../studio/supporter.mjs?v=7';
+
+const container = document.getElementById('support');
+const refs = new URLSearchParams(location.search).getAll('gh');
+
+async function load() {
+  if (refs.length) {
+    if (refs.length !== 1) throw new Error('This link refers to multiple repositories.');
+    return loadRepoConfig(refs[0]);
+  }
+  return { profile: decodeProfile(location.hash.slice(1)) };
+}
+
+function showProfile() {
+  load().then(({ kind, profile, source }) => {
+    if (kind === 'classic') {
+      document.title = 'Buy compute by amount';
+      const link = element('a', 'payment-link', 'Open the compute-tier payment page');
+      link.href = classicSupportUrl(source, new URL('../', location.href));
+      container.replaceChildren(element('h1', 'support-title', 'Buy compute by amount'),
+        element('p', 'support-description', 'This creator offers preset compute amounts. If you use Stripe, confirm the amount shown at checkout.'), link);
+      return;
+    }
+    if (!profile) throw new Error('This link has no supported payment methods.');
+    document.title = supporterTitle(profile);
+    renderSupporter(container, profile, { source });
+  }).catch(() => {
+    document.title = 'Payment page unavailable';
+    container.replaceChildren(element('h1', 'support-title', 'Payment page unavailable'),
+      element('p', 'support-description', 'Ask the creator for an updated link.'));
+  });
+}
+
+if (!refs.length) window.addEventListener('hashchange', showProfile);
+showProfile();
+</script>
+</body>
+</html>

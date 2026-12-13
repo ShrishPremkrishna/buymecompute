@@ -1,0 +1,843 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Buy Me Compute local acceptance</title>
+<style>iframe { position: absolute; left: -10000px; width: 1000px; height: 700px; }</style>
+<h1>Buy Me Compute local acceptance</h1>
+<pre id="results" data-state="running"></pre>
+<script type="module">
+import { decodeProfile, encodeProfile, normalizeProfile } from '/studio/profile.mjs?v=7';
+
+const result = document.getElementById('results');
+const outcomes = [];
+const syntheticRepo = 'acceptance-fixture/sample';
+const rawUrl = 'https://raw.githubusercontent.com/' + syntheticRepo + '/HEAD/buymecompute.json';
+const directPayPal = 'https://paypal.me/acceptancecreator';
+const directGitHub = 'https://github.com/sponsors/acceptance-fixture?amount=10&frequency=one-time';
+const walletInput = 'upi://pay?pa=acceptance%40bank&am=47.50&cu=INR&tn=GPU%20time';
+const waitForTasks = () => new Promise(resolve => {
+  const channel = new MessageChannel();
+  channel.port1.onmessage = () => { channel.port1.close(); channel.port2.close(); resolve(); };
+  channel.port2.postMessage(null);
+});
+
+function expect(value, detail) {
+  if (!value) throw new Error(detail);
+}
+
+async function check(name, verify) {
+  try {
+    await verify();
+    outcomes.push({name, pass:true});
+  } catch (e) {
+    outcomes.push({name, pass:false, detail:e.message});
+  }
+}
+
+async function page(path, verify, width) {
+  const frame = document.createElement('iframe');
+  if (width) frame.style.width = width + 'px';
+  await new Promise(resolve => {
+    frame.onload = resolve;
+    frame.src = path;
+    document.body.append(frame);
+  });
+  try {
+    const win = frame.contentWindow;
+    const doc = win.document;
+    await waitForTasks();
+    return await verify(win, doc, id => {
+      const el = doc.getElementById(id);
+      expect(el, 'Missing form element #' + id);
+      return el;
+    });
+  } finally {
+    frame.remove();
+  }
+}
+
+function type(win, el, text) {
+  el.value = text;
+  el.dispatchEvent(new win.Event('input',{bubbles:true}));
+}
+function chooseProvider(win, $, value) {
+  const provider = $('payment-type');
+  provider.value = value;
+  provider.dispatchEvent(new win.Event('change',{bubbles:true}));
+}
+function pasteMethod(win, $, value = directPayPal) {
+  type(win, $('payment-input'), value);
+  expect(!$('exporter').hidden, 'A valid paste did not open export');
+}
+function htmlExport($) {
+  $('code-mode').click();
+  return $('output').textContent;
+}
+async function installBadge(markup, verify) {
+  const frame = document.createElement('iframe');
+  frame.srcdoc = '<!doctype html><title>Installed badge</title>' + markup;
+  await new Promise(resolve => {
+    frame.addEventListener('load',resolve,{once:true});
+    document.body.append(frame);
+  });
+  try {
+    const doc = frame.contentDocument;
+    const link = doc.querySelector('a');
+    const image = link?.querySelector('img');
+    expect(image,'The installed badge did not render a linked image');
+    await image.decode();
+    const selected = new URL(image.currentSrc);
+    expect(selected.origin === location.origin &&
+      /^\/gallery\/(?:postit\.png|6x\/postit\.png|preview-v3\/postit@[23]x\.webp)$/.test(selected.pathname),
+      'Installed art is not Post-it: ' + selected.pathname);
+    return await verify(frame,link);
+  } finally {
+    frame.remove();
+  }
+}
+function art($) {
+  return $('badge-preview').querySelector('img,svg');
+}
+function activeShare($) {
+  const link = $('open-support');
+  return link.hidden || !link.hasAttribute('href') ? null : new URL(link.href);
+}
+function galleryCard(doc, id) {
+  const button = doc.querySelector('#gallery .sticker-front[data-badge="' + id + '"]');
+  expect(button && !button.disabled, 'Missing selectable Gallery artwork: ' + id);
+  return button;
+}
+function openGallery(win, doc, choice) {
+  const setupUrl = new URL(win.location.href);
+  const pushState = win.history.pushState;
+  let pushed = false;
+  // Establish that Back will traverse an entry created by this iframe.
+  win.history.pushState = function (...args) {
+    pushState.apply(this, args);
+    pushed = true;
+  };
+  try {
+    choice.click();
+  } finally {
+    delete win.history.pushState;
+  }
+  expect(pushed && win.document === doc && win.location.href === new URL('/?stickers', setupUrl).href,
+    'Opening Gallery did not add a same-document entry at /?stickers');
+  expect(doc.getElementById('studio').hidden && doc.getElementById('gallery'),
+    'The Gallery picker did not replace the visible Setup view');
+  return setupUrl;
+}
+async function returnToSetup(win, doc, choice, expectedUrl, action) {
+  let onPopState;
+  let timer;
+  const popped = new Promise((resolve, reject) => {
+    onPopState = resolve;
+    win.addEventListener('popstate', onPopState, {once:true});
+    timer = setTimeout(() => reject(new Error('Gallery did not return through the iframe history')), 3000);
+  });
+  try {
+    action();
+    await popped;
+  } finally {
+    clearTimeout(timer);
+    win.removeEventListener('popstate', onPopState);
+  }
+  expect(win.document === doc && win.location.href === expectedUrl.href &&
+    !doc.getElementById('studio').hidden && !doc.getElementById('gallery'),
+    'Gallery did not return to the original Setup document at ' + expectedUrl.pathname + expectedUrl.search);
+  expect(doc.activeElement === choice && doc.getElementById('gallery-choice') === choice,
+    'Gallery did not restore focus to the original choice button');
+}
+function explanationOfReadOnlyDesign($) {
+  const words = $('designer').textContent;
+  return /(?:can't|cannot|can’t|unable|unsupported|locked|read.only|fixed artwork|artwork is fixed|switch to a custom design|not editable|cannot be edited)/i.test(words);
+}
+function expectSafeShare($, label) {
+  const share = activeShare($);
+  expect(!share?.searchParams.has('gh'), label + ': displayed unvalidated GitHub link ' + share?.href);
+  expect(!/support\/\?gh=/i.test($('output').textContent) || $('copy-export').disabled,
+    label + ': unvalidated repo link is still present in the active export');
+  expect(share?.href === directPayPal && !$('copy-link').disabled,
+    label + ': the existing provider link is no longer usable');
+}
+
+await check('A single paste creates usable prompt and HTML exports without a name or submit', async () => {
+  await page('/start/?badge=postit&reset=1', (win,doc,$) => {
+    expect(art($)?.getAttribute('src')?.endsWith('/postit.png'),'Post-it was not preselected');
+    expect(!$('creator-name').required && !$('creator-name').value,'Name was not optional');
+    pasteMethod(win,$,directGitHub);
+    expect($('link-mode').getAttribute('aria-pressed') === 'true' && !$('copy-link').hidden,
+      'Payment link is not the default export');
+    $('prompt-mode').click();
+    expect($('output').textContent.includes('/gallery/postit.png'),'Prompt lost the gallery image');
+    expect($('output').textContent.includes(directGitHub),'Prompt lost the provider parameters');
+    expect(htmlExport($).includes('/gallery/postit.png'),'Raw code lost the gallery image');
+    expect(activeShare($)?.href === directGitHub,'A single HTTPS destination took an extra hop');
+    expect($('download-badge').href.endsWith('/gallery/6x/postit.png'),'The download is not the 6× original');
+    const entry = new URL(doc.querySelector('script[type="module"][src]').src);
+    const generation = entry.searchParams.get('v');
+    const modules = win.performance.getEntriesByType('resource').map(entry => new URL(entry.name))
+      .filter(url => url.pathname.endsWith('.mjs'));
+    expect(generation && modules.length > 1 && modules.every(url => url.searchParams.get('v') === generation),
+      'The Studio loaded mixed generations of browser modules');
+    expect(!win.performance.getEntriesByType('resource').some(entry => new URL(entry.name).pathname.endsWith('/undefined')),
+      'The Studio requested undefined artwork');
+  });
+});
+
+await check('An installed one-destination badge activates the precise provider link', async () => {
+  const html = await page('/start/?badge=postit&reset=1', (win,doc,$) => {
+    pasteMethod(win,$,directGitHub);
+    return htmlExport($);
+  });
+  await installBadge(html,async (frame,link) => {
+    let requested;
+    // Intercept activation before navigating to any external provider.
+    link.addEventListener('click',event => {
+      event.preventDefault();
+      requested = event.currentTarget.href;
+    },{once:true});
+    link.focus();
+    expect(frame.contentDocument.activeElement === link,'The installed badge cannot take focus');
+    link.click();
+    expect(requested === directGitHub,'The installed badge activated the wrong destination');
+  });
+});
+
+await check('An installed two-destination badge really navigates to the local chooser', async () => {
+  const html = await page('/start/?badge=postit&reset=1', (win,doc,$) => {
+    pasteMethod(win,$);
+    $('add-payment').click();
+    pasteMethod(win,$,directGitHub);
+    return htmlExport($);
+  });
+  await installBadge(html,async (frame,link) => {
+    const target = new URL(link.href);
+    expect(target.origin === location.origin && target.pathname === '/support/' && target.hash,
+      'Two options must activate a same-origin chooser');
+    await new Promise(resolve => {
+      frame.addEventListener('load',resolve,{once:true});
+      link.click();
+    });
+    await waitForTasks();
+    const doc = frame.contentDocument;
+    const methods = [...doc.querySelectorAll('#support .payment-link')].map(anchor => anchor.href);
+    expect(methods.includes(directPayPal) && methods.includes(directGitHub) && methods.length === 2,
+      'The installed badge did not show the two selected methods');
+    expect(/Support this creator/i.test(doc.querySelector('#support h1').textContent),'Unnamed chooser has no useful title');
+    expect(doc.querySelector('#support img')?.src.endsWith('/postit.png'),'Chooser lost the installed art');
+  });
+});
+
+await check('Apple Pay setup hands off to the exact hosted Stripe link in both installed paths', async () => {
+  const stripe = 'https://buy.stripe.com/Example123?client_reference_id=creator-25';
+  const exported = await page('/start/?badge=postit&reset=1', (win,doc,$) => {
+    expect(!$('setup-apple-pay').hidden, 'Apple Pay setup is not discoverable');
+    $('setup-apple-pay').click();
+    expect($('payment-type').value === 'stripe' && !$('stripe-help').hidden &&
+      $('create-stripe-link').hostname === 'dashboard.stripe.com' && !activeShare($),
+      'Apple Pay must request a creator-owned Stripe Payment Link');
+    pasteMethod(win,$,stripe);
+    expect(activeShare($)?.href === stripe && /may offer Apple Pay/.test($('support-preview').textContent),
+      'Missing Stripe handoff or checkout eligibility guidance');
+    const direct = htmlExport($);
+    $('add-payment').click();
+    pasteMethod(win,$,directPayPal);
+    const chooser = htmlExport($);
+    return {direct, chooser};
+  });
+  await installBadge(exported.direct, (frame,link) => {
+    expect(link.href === stripe, 'The installed Stripe badge took a detour or dropped its reference');
+  });
+  await installBadge(exported.chooser, async (frame,link) => {
+    expect(new URL(link.href).origin === location.origin, 'Expected the local chooser');
+    await new Promise(resolve => {
+      frame.addEventListener('load',resolve,{once:true});
+      link.click();
+    });
+    const row = frame.contentDocument.querySelector('[data-method="stripe"]');
+    expect(row?.querySelector('a')?.href === stripe && /Continue with Stripe/.test(row.textContent) &&
+      /may offer Apple Pay/.test(row.textContent), 'The chooser lost the link or implied a guaranteed wallet');
+  });
+});
+
+await check('A standalone wallet method opens a chooser and its address can be copied', async () => {
+  const share = await page('/start/?badge=postit&reset=1', (win,doc,$) => {
+    pasteMethod(win,$,walletInput);
+    const url = activeShare($);
+    expect(url?.origin === location.origin && url.pathname === '/support/', 'Wallet link bypassed the chooser');
+    return url.pathname + url.hash;
+  });
+  await page(share,async (win,doc) => {
+    const copied = [];
+    Object.defineProperty(win.navigator,'clipboard',{value:{writeText:async text => { copied.push(text); }}});
+    const link = doc.querySelector('#support .payment-link');
+    expect(link?.href.startsWith('upi://pay?'),'Wallet destination was not shown');
+    const params = new URL(link.href).searchParams;
+    expect(params.get('am') === '47.50' && params.get('tn') === 'GPU time','Wallet request lost its amount or note');
+    doc.querySelector('#support .copy-address').click();
+    await waitForTasks();
+    expect(copied.length === 1 && copied[0] === 'acceptance@bank','Copy did not return the payee address');
+  });
+});
+
+await check('Zelle requires explicit selection and an installed badge opens a safe copy-only chooser', async () => {
+  const inputs = [
+    ['Acceptance+qa@EXAMPLE.COM','Acceptance+qa@example.com','Copy email'],
+    ['(202) 555-0123','+12025550123','Copy number']
+  ];
+  for (const [input,recipient,label] of inputs) {
+    const exported = await page('/start/?badge=postit&reset=1', (win,doc,$) => {
+      type(win,$('payment-input'),input);
+      expect($('exporter').hidden && $('payment-input').getAttribute('aria-invalid') === 'true',
+        'Auto-detect accepted an email or phone');
+      $('payment-type').value = 'zelle';
+      $('payment-type').dispatchEvent(new win.Event('change',{bubbles:true}));
+      expect(!$('exporter').hidden,'Explicitly selected Zelle did not open export');
+      const notice = $('publication-notice');
+      expect(!notice.hidden && /anyone.*see.*email or number/i.test(notice.textContent),
+        'Missing creator disclosure before export');
+      const url = activeShare($);
+      expect(url?.origin === location.origin && url.pathname === '/support/' && url.hash.length > 1,
+        'Zelle did not use the local chooser');
+      return {url:url.href, html:htmlExport($)};
+    });
+    await page('/start/?badge=postit', (win,doc,$) => {
+      expect($('payment-type').value === 'zelle' && activeShare($)?.href === exported.url,
+        'Reloading Studio lost the chosen Zelle destination');
+    });
+    await installBadge(exported.html,async (frame,link) => {
+      expect(link.href === exported.url,'Installed art carried a different destination');
+      await new Promise(resolve => {
+        frame.addEventListener('load',resolve,{once:true});
+        link.click();
+      });
+      await waitForTasks();
+      const doc = frame.contentDocument;
+      const row = doc.querySelector('[data-method=zelle]');
+      expect(row && !row.querySelector('a[href]'), 'Zelle created a fake checkout link');
+      expect(/bank.*choose Zelle.*check the name/is.test(row.textContent) &&
+        /people you know and trust.*no purchase protection/is.test(row.textContent),
+        'The copy-only option lacks bank, recipient, or risk guidance');
+      const button = row.querySelector('.copy-address');
+      expect(button?.textContent === label,'Copy did not identify the kind of recipient');
+      const copied = [];
+      Object.defineProperty(frame.contentWindow.navigator,'clipboard',{value:{writeText:async text => { copied.push(text); }}});
+      button.focus();
+      expect(doc.activeElement === button,'The copy action cannot take keyboard focus');
+      button.click();
+      await waitForTasks();
+      expect(copied.length === 1 && copied[0] === recipient,'Copy changed the enrolled recipient');
+    });
+  }
+});
+
+await check('Invalid or ambiguous pasted destinations cannot leave stale export links', async () => {
+  await page('/start/?reset=1', (win,doc,$) => {
+    pasteMethod(win,$);
+    for (const invalid of ['creator@example.com', 'https://paypal.me.example.invalid/demo', 'javascript:void(0)']) {
+      type(win,$('payment-input'),invalid);
+      expect($('exporter').hidden && $('methods').children.length === 0 && !activeShare($),
+        'An invalid or ambiguous paste left an active export');
+      expect($('payment-input').getAttribute('aria-invalid') === 'true' && $('payment-feedback').textContent.trim(),
+        'Expected actionable validation feedback');
+    }
+  });
+});
+
+await check('An explicit Cashtag cannot publish an export for another provider', async () => {
+  await page('/start/?reset=1', (win,doc,$) => {
+    chooseProvider(win,$,'venmo');
+    pasteMethod(win,$,'https://venmo.com/u/AcceptanceCreator');
+    type(win,$('payment-input'),'$AcceptanceCreator');
+    expect($('exporter').hidden && !activeShare($), 'Cashtag left a Venmo export active');
+    expect(/Cash App/i.test($('payment-feedback').textContent), 'The conflict does not identify Cash App');
+    chooseProvider(win,$,'cashapp');
+    expect(activeShare($)?.href === 'https://cash.app/$AcceptanceCreator', 'The Cashtag did not resolve to Cash App');
+  });
+});
+
+await check('Payment request labels distinguish recipients, amounts and frequency', async () => {
+  const first = 'https://github.com/sponsors/acceptance-fixture?amount=5&frequency=one-time';
+  const second = 'https://github.com/sponsors/acceptance-fixture?amount=50&frequency=recurring';
+  const patreon = 'https://www.patreon.com/user?u=12345';
+  const labels = ['$5 · one-time', '$50 · recurring', 'Recipient ID 12345', 'INR 47.50 · Note: GPU time'];
+  const share = await page('/start/?badge=postit&reset=1', (win,doc,$) => {
+    for (const [index, value] of [first,second,patreon,walletInput].entries()) {
+      pasteMethod(win,$,value);
+      if (index < 3) $('add-payment').click();
+    }
+    const preview = [...doc.querySelectorAll('#support-preview .request-details')].map(node => node.textContent);
+    expect(labels.every(label => preview.includes(label)), 'Creator preview hid the differences between payment requests');
+    const url = activeShare($);
+    return url.pathname + url.hash;
+  });
+  await page(share, (win,doc) => {
+    const details = [...doc.querySelectorAll('.request-details')].map(node => node.textContent);
+    expect(labels.every(label => details.includes(label)), 'Supporter chooser hid the differences between payment requests');
+    const links = [...doc.querySelectorAll('[data-method=github] a')].map(node => node.href);
+    expect(links.includes(first) && links.includes(second), 'The displayed commitments differ from the linked requests');
+  });
+});
+
+await check('An invalid Bitcoin checksum or ambiguous public key cannot publish exports', async () => {
+  await page('/start/?reset=1', (win,doc,$) => {
+    chooseProvider(win,$,'bitcoin');
+    pasteMethod(win,$,'1BoatSLRHtKNngkdXEeobR76b53LETtpyT');
+    type(win,$('payment-input'),'1BoatSLRHtKNngkdXEeobR76b53LETtpyU');
+    expect($('exporter').hidden && !activeShare($), 'A Bitcoin checksum typo left a live export');
+    chooseProvider(win,$,'');
+    type(win,$('payment-input'),'11111111111111111111111111111112');
+    expect($('exporter').hidden && !activeShare($), 'Auto-detect assigned a network to a bare Solana-shaped key');
+    chooseProvider(win,$,'solana');
+    expect(activeShare($)?.pathname === '/support/', 'An explicitly selected valid Solana key did not open the chooser');
+    type(win,$('payment-input'),'11111111111111111111111111111111');
+    expect($('exporter').hidden && !activeShare($), 'The Solana System Program was published as a recipient');
+  });
+});
+
+await check('An Ethereum checksum error clears the export without changing the chosen network', async () => {
+  const address = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed';
+  await page('/start/?reset=1', (win,doc,$) => {
+    chooseProvider(win,$,'ethereum');
+    pasteMethod(win,$,address);
+    type(win,$('payment-input'),address.replace('aAeb','AAeb'));
+    expect($('exporter').hidden && !activeShare($), 'A mixed-case checksum error left a live export');
+    expect($('payment-type').value === 'ethereum', 'The checksum error changed the selected network');
+    pasteMethod(win,$,address.toLowerCase());
+    expect(activeShare($)?.pathname === '/support/', 'The lowercase address no longer opens the wallet chooser');
+  });
+});
+
+await check('A pasted link stays available on refresh', async () => {
+  await page('/start/?badge=postit&reset=1',(win,doc,$) => { pasteMethod(win,$,directGitHub); });
+  await page('/start/?badge=postit',(win,doc,$) => {
+    expect(!$('exporter').hidden && activeShare($)?.href === directGitHub,'Refreshing lost the pasted checkout link');
+  });
+});
+
+await check('Ambiguous and malformed recipient input needs an explicit valid payment link', async () => {
+  await page('/start/?reset=1', (win,doc,$) => {
+    chooseProvider(win,$,'venmo');
+    pasteMethod(win,$,'https://venmo.com/u/creator');
+    for (const value of ['1BoatSLRHtKNngkdXEeobR76b53LETtpyU','2025550123']) {
+      type(win,$('payment-input'),value);
+      expect($('exporter').hidden && !activeShare($) && /full Venmo payment link/i.test($('payment-feedback').textContent),
+        'Ambiguous input was exported or showed no guidance: ' + value);
+    }
+    pasteMethod(win,$,'https://venmo.com/u/2025550123');
+    expect(activeShare($)?.href === 'https://venmo.com/u/2025550123','An explicit numeric Venmo handle changed');
+    chooseProvider(win,$,'paypal');
+    for (const value of ['0USD','25U']) {
+      type(win,$('payment-input'),directPayPal + '/' + value);
+      expect($('exporter').hidden && !activeShare($) && /positive PayPal.Me amount/i.test($('payment-feedback').textContent),
+        'A malformed PayPal.Me amount was exported or showed no guidance');
+    }
+    pasteMethod(win,$,directPayPal + '/25AUD');
+    expect(activeShare($)?.href === directPayPal + '/25AUD' && /AUD 25/.test($('support-preview').textContent),
+      'The PayPal.Me link or preview changed the requested amount or currency');
+  });
+});
+
+await check('A mixed saved draft keeps its entries and blocks sharing until repaired', async () => {
+  const key = 'buy-me-compute-studio-v2';
+  const methods = [{type:'paypal',value:directPayPal},{type:'stripe',value:'https://example.invalid/pay'},null];
+  await page('/start/?reset=1', win => {
+    win.localStorage.setItem(key, JSON.stringify({version:2,methods}));
+  });
+  await page('/start/', (win,doc,$) => {
+    expect($('methods').children.length === methods.length && !$('draft-error').hidden,
+      'Studio lost entries from the draft or hid the error');
+    expect($('exporter').hidden && !activeShare($) && $('copy-link').disabled,
+      'Mixed draft published a partial payment configuration');
+    expect(JSON.stringify(JSON.parse(win.localStorage.getItem(key)).methods) === JSON.stringify(methods),
+      'Studio overwrote payment entries without a creator action');
+    $('methods').querySelector('[aria-label="Remove invalid saved payment method 2"]').click();
+    expect($('exporter').hidden && !activeShare($), 'The remaining invalid entry did not block sharing');
+    $('methods').querySelector('[aria-label="Remove invalid saved payment method 2"]').click();
+    expect($('draft-error').hidden && activeShare($)?.href === directPayPal, 'Removing invalid entries did not recover the saved PayPal link');
+    type(win,$('payment-input'),JSON.stringify({version:2,methods}));
+    expect($('exporter').hidden && !activeShare($) && $('payment-input').getAttribute('aria-invalid') === 'true',
+      'Pasted configuration JSON left the previous payment link active');
+  });
+});
+
+await check('An unreadable saved draft is preserved until explicitly discarded', async () => {
+  const key = 'buy-me-compute-studio-v2';
+  const damaged = '{"version":2,"methods":[';
+  await page('/start/?reset=1', win => win.localStorage.setItem(key, damaged));
+  await page('/start/', (win,doc,$) => {
+    type(win,$('payment-input'),directPayPal);
+    expect(!$('draft-error').hidden && !$('discard-draft').hidden && $('exporter').hidden && !activeShare($),
+      'An unreadable draft did not block sharing or show how to recover');
+    expect(win.localStorage.getItem(key) === damaged, 'Studio overwrote an unreadable draft');
+    $('discard-draft').click();
+    expect($('draft-error').hidden && $('discard-draft').hidden && activeShare($)?.href === directPayPal,
+      'Discarding the unreadable draft did not allow a new payment link');
+  });
+});
+
+await check('Gallery Cancel, selection, Back and a second selection preserve the current Setup draft and export', async () => {
+  await page('/start/?reset=1', async (win,doc,$) => {
+    const choice = $('gallery-choice');
+    const presets = [...$('presets').children].map(button => button.dataset.preset);
+    expect(presets.join(',') === 'classic,terminal,keycap,arcade,ticket,gallery' &&
+      $('presets').lastElementChild === choice && choice.matches('button[data-preset="gallery"]'),
+      'Expected one Gallery button after the five built-in presets');
+    const ticket = doc.querySelector('#presets [data-preset="ticket"]');
+    ticket.click();
+    type(win,$('creator-name'),'Acceptance Creator');
+    type(win,$('creator-for'),'Synthetic GPU benchmarks');
+    pasteMethod(win,$);
+    $('add-payment').click();
+    chooseProvider(win,$,'github');
+    pasteMethod(win,$,directGitHub);
+    $('code-mode').click();
+    $('platform').value = 'react';
+    $('platform').dispatchEvent(new win.Event('change',{bubbles:true}));
+    const before = $('output').textContent;
+
+    function expectDraftAndCode(request, selectedBadge) {
+      expect($('payment-type').value === 'github' && $('payment-input').value === request &&
+        $('payment-input').getAttribute('aria-invalid') === 'false' && $('methods').children.length === 1,
+        'The specified provider, pending request, or added method was lost');
+      expect($('creator-name').value === 'Acceptance Creator' && $('creator-for').value === 'Synthetic GPU benchmarks',
+        'Optional creator details were lost');
+      const share = activeShare($);
+      const profile = share && decodeProfile(share.hash.slice(1));
+      expect(share?.origin === win.location.origin && share.pathname === '/support/' &&
+        profile?.methods.length === 2 && profile.methods.some(({type,value}) => type === 'paypal' && value === directPayPal) &&
+        profile.methods.some(({type,value}) => type === 'github' && value === request),
+        'The share changed the added payment or the pending recipient, amount, or frequency');
+      expect(profile.name === $('creator-name').value && profile.for === $('creator-for').value,
+        'The share lost creator details');
+      const output = $('output').textContent;
+      expect(!$('exporter').hidden && !$('copy-export').disabled &&
+        $('code-mode').getAttribute('aria-pressed') === 'true' && $('platform').value === 'react' &&
+        output.includes(share.href),
+        'The React embed was lost or uses an outdated share link');
+      if (selectedBadge) {
+        expect(choice.getAttribute('aria-pressed') === 'true' &&
+          choice.querySelector('img')?.src.endsWith('/gallery/' + selectedBadge + '.png') &&
+          art($)?.getAttribute('src')?.endsWith('/gallery/' + selectedBadge + '.png') &&
+          $('download-badge').href.endsWith('/gallery/6x/' + selectedBadge + '.png') &&
+          profile.badge.gallery === selectedBadge && output.includes('/gallery/' + selectedBadge + '.png'),
+          'Gallery choice, preview, download, and embed disagree on the selected artwork');
+      }
+    }
+
+    let setupUrl = openGallery(win,doc,choice);
+    await returnToSetup(win,doc,choice,setupUrl,() => $('gallery-cancel').click());
+    expect(ticket.getAttribute('aria-pressed') === 'true' && choice.getAttribute('aria-pressed') === 'false' &&
+      $('output').textContent === before, 'Cancel changed the selected preset or embed');
+    expectDraftAndCode(directGitHub);
+
+    setupUrl = openGallery(win,doc,choice);
+    setupUrl.searchParams.set('badge','postit');
+    await returnToSetup(win,doc,choice,setupUrl,() => galleryCard(doc,'postit').click());
+    expectDraftAndCode(directGitHub,'postit');
+    const postitCode = $('output').textContent;
+
+    setupUrl = openGallery(win,doc,choice);
+    expect(galleryCard(doc,'postit').getAttribute('aria-pressed') === 'true',
+      'Reopening Gallery did not mark the current artwork');
+    await returnToSetup(win,doc,choice,setupUrl,() => win.history.back());
+    expect($('output').textContent === postitCode, 'Back changed the current embed');
+    expectDraftAndCode(directGitHub,'postit');
+
+    const revised = 'https://github.com/sponsors/acceptance-revised?amount=25&frequency=recurring';
+    pasteMethod(win,$,revised);
+    setupUrl = openGallery(win,doc,choice);
+    setupUrl.searchParams.set('badge','gpu');
+    await returnToSetup(win,doc,choice,setupUrl,() => galleryCard(doc,'gpu').click());
+    expectDraftAndCode(revised,'gpu');
+  });
+});
+
+await check('Selecting Gallery artwork cannot revive an export with a provider conflict', async () => {
+  await page('/start/?reset=1', async (win,doc,$) => {
+    pasteMethod(win,$);
+    $('add-payment').click();
+    chooseProvider(win,$,'venmo');
+    pasteMethod(win,$,'https://venmo.com/u/AcceptanceCreator');
+    expect(htmlExport($).includes(activeShare($)?.href), 'Test setup did not have an active embed');
+    const cashtag = '$AcceptanceCreator';
+    type(win,$('payment-input'),cashtag);
+    function expectBlocked() {
+      expect($('payment-input').value === cashtag && $('payment-type').value === 'venmo' &&
+        $('payment-input').getAttribute('aria-invalid') === 'true' && /Cash App/i.test($('payment-feedback').textContent),
+        'The pending provider conflict was lost');
+      expect($('exporter').hidden && !activeShare($) && !$('open-support').hasAttribute('href') &&
+        $('copy-link').disabled && $('copy-export').disabled && !$('output').textContent,
+        'An export is still available while the pending request conflicts with the provider');
+    }
+    expectBlocked();
+    const choice = $('gallery-choice');
+    const setupUrl = openGallery(win,doc,choice);
+    setupUrl.searchParams.set('badge','postit');
+    await returnToSetup(win,doc,choice,setupUrl,() => galleryCard(doc,'postit').click());
+    expectBlocked();
+    chooseProvider(win,$,'cashapp');
+    const share = activeShare($);
+    const profile = share && decodeProfile(share.hash.slice(1));
+    expect(!$('exporter').hidden && !$('copy-export').disabled && profile?.badge.gallery === 'postit' &&
+      profile.methods.length === 2 && profile.methods.some(({type,value}) => type === 'cashapp' && value === 'https://cash.app/' + cashtag) &&
+      $('output').textContent.includes(share.href), 'Resolving the conflict did not produce the new artwork and corrected payment export');
+  });
+});
+
+await check('Direct Gallery entry inspects artwork and links to Setup for that exact badge', async () => {
+  const setupUrl = await page('/?stickers', (win,doc,$) => {
+    const card = galleryCard(doc,'cassette');
+    const inspector = $('sticker-inspector');
+    expect(inspector.hidden, 'The public Gallery opened with an inspector already active');
+    card.click();
+    const add = $('add-badge');
+    const expected = new URL('/start/?badge=cassette',win.location.href);
+    expect(card.getAttribute('aria-expanded') === 'true' && !inspector.hidden &&
+      inspector.querySelector('.mounted-art img')?.src.endsWith('/gallery/cassette.png') &&
+      inspector.contains(add) && !add.inert && add.href === expected.href,
+      'The Gallery inspector did not offer Setup for the selected artwork');
+    return add.href;
+  });
+  await page(setupUrl, (win,doc,$) => {
+    expect($('gallery-choice').getAttribute('aria-pressed') === 'true' &&
+      art($)?.getAttribute('src')?.endsWith('/cassette.png'), 'Setup did not honor the public Gallery selection');
+  });
+});
+
+await check('A refreshed gallery draft keeps its platform and choosing the active preset leaves edits intact', async () => {
+  await page('/start/?reset=1', (win, doc, $) => {
+    $('customize').open = true;
+    type(win, $('badge-text'), 'Custom label');
+    doc.querySelector('[data-preset=classic]').click();
+    expect($('customize').open && art($).getAttribute('aria-label') === 'Custom label', 'Active preset reset its own edits');
+    pasteMethod(win, $, directGitHub);
+    $('code-mode').click();
+    $('platform').value = 'markdown';
+    $('platform').dispatchEvent(new win.Event('change', { bubbles: true }));
+  });
+  await page('/start/?badge=cpu', (win, doc, $) => {
+    expect($('platform').value === 'markdown' && $('output').textContent.includes('/gallery/6x/cpu.png') &&
+      activeShare($)?.href === directGitHub, 'A new gallery visit dropped the saved destination or install format');
+    chooseProvider(win, $, 'venmo');
+    type(win, $('payment-input'), '0x0000000000000000000000000000000000000001');
+    expect(!activeShare($) && $('exporter').hidden && $('review-share').hidden && /wallet/i.test($('payment-feedback').textContent),
+      'An Ethereum address became a Venmo handle');
+  });
+});
+
+await check('Focused Studio fields stay readable without horizontal overflow at 390 px', async () => {
+  await page('/start/?badge=postit&reset=1', (win,doc,$) => {
+    $('payment-input').focus();
+    pasteMethod(win,$,directGitHub);
+    const inputSize = parseFloat(win.getComputedStyle($('payment-input')).fontSize);
+    const selectSize = parseFloat(win.getComputedStyle($('payment-type')).fontSize);
+    expect(inputSize >= 16 && selectSize >= 16,
+      'Focused controls are smaller than 16 px: ' + inputSize + ' / ' + selectSize);
+    expect(win.innerWidth === 390 && doc.documentElement.scrollWidth <= 390,
+      'Studio overflows the 390 px viewport: ' + doc.documentElement.scrollWidth);
+    const docs = $('studio-docs');
+    expect(new URL(docs.href).pathname === '/docs/' && docs.getBoundingClientRect().height >= 44,
+      'Mobile setup is missing an accessible Docs link');
+  },390);
+});
+
+await check('Editing a selected raster badge preserves Post-it or explicitly disables that edit', async () => {
+  await page('/start/?badge=postit&reset=1', (win,doc,$) => {
+    const original = art($)?.getAttribute('src');
+    expect(original?.endsWith('/postit.png'),'Post-it was not preselected');
+    $('customize').querySelector('summary')?.click();
+    const input = doc.getElementById('badge-text');
+    const visible = input && input.getClientRects().length > 0;
+    if (visible && !input.matches(':disabled, [readonly]')) type(win,input,'Acceptance label');
+    else {
+      expect(explanationOfReadOnlyDesign($),
+        'The UI did not explain why this design cannot be edited');
+    }
+    const after = art($);
+    expect(after?.getAttribute('src') === original ||
+      (doc.querySelector('#presets [data-preset="gallery"][aria-pressed="true"]') && after?.getAttribute('aria-label')?.includes('Acceptance label')),
+      'Editing Post-it replaced it with ' + (after?.getAttribute('src') ?? after?.tagName ?? 'no artwork'));
+    pasteMethod(win,$,walletInput);
+    expect(decodeProfile(activeShare($).hash.slice(1)).badge.gallery === 'postit',
+      'Supporter link lost the exact selected Post-it identity');
+  });
+});
+
+await check('A custom badge replaces Post-it only after the creator chooses a separate custom design', async () => {
+  await page('/start/?badge=postit&reset=1', (win,doc,$) => {
+    $('customize').querySelector('summary').click();
+    expect(art($)?.getAttribute('src')?.endsWith('/postit.png'),'Opening customization already replaced Post-it');
+    const action = [...doc.querySelectorAll('#customize button')].find(button => /custom design/i.test(button.textContent));
+    expect(action && !action.hidden && !action.disabled, 'Missing explicit switch to a custom design');
+    action.click();
+    const label = $('badge-text');
+    expect(!label.disabled, 'The custom badge did not enable editing');
+    type(win,label,'My new design');
+    expect(art($)?.getAttribute('aria-label') === 'My new design', 'The label was not applied to the new design');
+    pasteMethod(win,$,walletInput);
+    expect(decodeProfile(activeShare($).hash.slice(1)).badge.preset === 'custom', 'The link did not keep the explicit custom choice');
+  });
+});
+
+await check('Editing a built-in Ticket label preserves its selected design family', async () => {
+  await page('/start/?reset=1', (win,doc,$) => {
+    const preset = doc.querySelector('#presets [data-preset="ticket"]');
+    expect(preset,'Ticket preset is absent');
+    preset.click();
+    $('customize').querySelector('summary')?.click();
+    const input = $('badge-text');
+    if (input.getClientRects().length && !input.matches(':disabled, [readonly]')) {
+      type(win,input,'Acceptance label');
+      expect(art($)?.getAttribute('aria-label') === 'Acceptance label','Label edit was not applied');
+    } else {
+      expect(explanationOfReadOnlyDesign($),'Unavailable editing is unexplained');
+    }
+    expect(preset.getAttribute('aria-pressed') === 'true', 'Ticket is no longer selected after editing');
+  });
+});
+
+for (const fixture of ['missing','invalid','mixed','different','good']) {
+  await check('Studio repo sharing is gated until ' + fixture + ' config is validated', async () => {
+    await page('/start/?badge=postit&reset=1&fixture=manual', async (win,doc,$) => {
+      type(win,$('creator-name'),'Acceptance Creator');
+      pasteMethod(win,$);
+      $('prompt-mode').click();
+      const original = activeShare($)?.href;
+      type(win,$('repo'),syntheticRepo);
+      expect(activeShare($)?.href === original,'Typing a repo should keep the existing checkout link');
+      const verify = [...doc.querySelectorAll('button')].find(button => /verify repository/i.test(button.textContent));
+      expect(verify && !verify.disabled,'A valid repo has no verification action');
+      verify.click();
+      await waitForTasks();
+      expect(/checking|verifying/i.test($('repo-error').textContent),'The pending check needs visible feedback');
+      let pendingError;
+      try { expectSafeShare($,'Pending validation'); } catch (e) { pendingError = e; }
+      win.__repoFixture.release(fixture);
+      await waitForTasks();
+      const after = activeShare($);
+      if (pendingError) {
+        throw new Error(pendingError.message + '. Requests: ' +
+          JSON.stringify(win.__repoFixture.requests) + ' | after ' + fixture + ': ' + after?.href);
+      }
+      expect(win.__repoFixture.requests.includes(rawUrl),'No request was made for the selected config');
+      if (fixture === 'good') {
+        expect(after?.searchParams.get('gh') === syntheticRepo && !$('copy-link').disabled,
+          'A verified config still cannot produce a shareable repo link');
+      } else {
+        expectSafeShare($,fixture);
+        expect(activeShare($)?.href === original,'A rejected config changed the working checkout link');
+        const feedback = $('repo-error').textContent;
+        const expected = {missing:/no buymecompute.json/i, invalid:/valid payment methods/i, mixed:/valid payment methods/i, different:/differs/i};
+        expect(expected[fixture].test(feedback),'No specific guidance for ' + fixture + ': ' + feedback);
+      }
+    });
+  });
+}
+
+await check('An older repo response cannot supersede a later repo error', async () => {
+  await page('/start/?badge=postit&reset=1&fixture=manual', async (win,doc,$) => {
+    pasteMethod(win,$);
+    const original = activeShare($)?.href;
+    type(win,$('repo'),syntheticRepo);
+    $('verify-repo').click();
+    type(win,$('repo'),'acceptance-fixture/other');
+    $('verify-repo').click();
+    expect(win.__repoFixture.requests.length === 2,'Both requested checks should have started');
+    win.__repoFixture.release('missing',1);
+    await waitForTasks();
+    const error = $('repo-error').textContent;
+    expect(/no buymecompute.json/i.test(error),'The current repo error was not reported');
+    win.__repoFixture.release('good');
+    await waitForTasks();
+    expect($('repo-error').textContent === error && activeShare($)?.href === original,
+      'An older response changed the current repo status or share link');
+  });
+});
+
+await check('Supporter page accepts a valid GitHub fixture and rejects missing/invalid fixtures', async () => {
+  for (const fixture of ['good','missing','invalid','mixed']) {
+    await page('/support/?gh=' + encodeURIComponent(syntheticRepo) + '&fixture=' + fixture, (win, doc) => {
+      const payments = doc.querySelectorAll('#support .payment-link');
+      expect(win.__repoFixture.requests.includes(rawUrl),'Public supporter page did not try the config');
+      if (fixture === 'good') {
+        expect(doc.title.includes('Acceptance Creator') && payments.length === 1,
+          'Valid fixture did not show its creator and payment link');
+      } else {
+        expect(/unavailable/i.test(doc.title) && payments.length === 0,
+          'Unavailable config displayed a recipient or payment link');
+      }
+    });
+  }
+});
+
+await check('A mixed fragment closes the previous supporter chooser', async () => {
+  const profile = {version:2,name:'Acceptance Creator',methods:[{type:'paypal',value:directPayPal}]};
+  await page('/support/#' + encodeProfile(profile), async (win,doc) => {
+    expect(doc.querySelector('#support a')?.href === directPayPal,'Valid fragment did not show its payment link');
+    const changed = new Promise(resolve => win.addEventListener('hashchange',resolve,{once:true}));
+    win.location.hash = encodeProfile({...profile,methods:[...profile.methods,{type:'paypal',value:directPayPal + '/0USD'}]});
+    await changed;
+    await waitForTasks();
+    expect(/unavailable/i.test(doc.title) && !doc.querySelector('#support a'),
+      'A corrupt fragment left a previous or partially loaded payment option active');
+  });
+});
+
+await check('Classic repository links open the existing compute-tier flow with the original prices', async () => {
+  const classic = await page('/support/?gh=' + encodeURIComponent(syntheticRepo) + '&fixture=legacy', (win, doc) => {
+    expect(win.__repoFixture.requests.includes(rawUrl),'Classic fixture was not read');
+    const link = [...doc.querySelectorAll('#support a')].find(node => /compute.tier/i.test(node.textContent));
+    expect(link, 'Classic fixture did not offer the compute-tier payment page');
+    const destination = new URL(link.href);
+    expect(destination.pathname === '/pay/' && destination.searchParams.get('gh') === syntheticRepo,
+      'The classic link did not preserve the repository');
+    destination.searchParams.set('fixture','legacy');
+    return destination.pathname + destination.search;
+  });
+  await page(classic, (win,doc) => {
+    const panel = doc.querySelector('#panel')?.shadowRoot;
+    expect(panel, 'The existing tier panel did not render');
+    const tiers = [...panel.querySelectorAll('.tier')].map(button => button.getAttribute('data-u'));
+    expect(tiers.join(',') === '1,4,10','Original compute tiers changed: ' + tiers.join(',') + ' | ' + doc.title + ' | ' + doc.querySelector('#msg')?.textContent + ' | ' + JSON.stringify(win.__repoFixture?.requests));
+    const link = [...panel.querySelectorAll('.rail')].find(node => node.href.includes('github.com/sponsors/ada'));
+    const request = link && new URL(link.href);
+    expect(request?.searchParams.get('amount') === '10' && request.searchParams.get('frequency') === 'one-time',
+      'Original $10 one-time checkout was lost');
+  });
+});
+
+await check('Every Studio preset and custom design appears on the shared supporter page', async () => {
+  const missing = [];
+  for (const preset of ['classic','terminal','keycap','arcade','ticket','custom','gallery']) {
+    const profile = normalizeProfile({version:2,name:'Acceptance Creator',
+      badge:{preset,text:'Acceptance label',gallery:'postit'},
+      methods:[{type:'paypal',value:'https://paypal.me/acceptancecreator'}]});
+    await page('/support/#' + encodeProfile(profile), (win, doc) => {
+      expect(doc.title.includes('Acceptance Creator'),'Supporter page did not load for ' + preset);
+      const design = doc.querySelector('#support svg, #support img');
+      const exact = preset === 'gallery'
+        ? design?.getAttribute('src')?.endsWith('/postit.png')
+        : design?.getAttribute('aria-label') === 'Acceptance label';
+      if (!exact) missing.push(preset);
+    });
+  }
+  expect(missing.length === 0,'Shared supporter artwork absent or wrong for ' + missing.join(', '));
+});
+
+if (new URLSearchParams(location.search).get('scope') !== 'studio') {
+  await check('Landing renders one row with 18 pivoting panes and shafts', async () => {
+    await page('/', (win,doc) => {
+      const rows = doc.querySelectorAll('.pane-row');
+      const apertures = [...(rows[0]?.querySelectorAll(':scope > .aperture') ?? [])];
+      expect(rows.length === 1 && apertures.length === 18 && apertures.every(aperture =>
+        aperture.querySelectorAll(':scope > .pane').length === 1 &&
+        aperture.querySelectorAll(':scope > .shaft').length === 1),
+        'Expected one 18-aperture row with one pane and one shaft per aperture');
+    });
+  });
+}
+
+result.textContent = JSON.stringify(outcomes);
+result.dataset.state = 'done';
+</script>

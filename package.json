@@ -1,0 +1,11 @@
+{
+  "name": "buymecompute",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Static badge studio for compute tips through creator-owned payment links.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/",
+    "dev": "python3 -m http.server 8765 --bind 127.0.0.1 --directory site"
+  }
+}

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Buy me compute</title>
+<link rel="stylesheet" href="../site.css">
+<style>body{background:#fafafa}main{max-width:420px;padding-top:32px}#msg{text-align:center}</style>
+</head>
+<body>
+<main>
+  <div id="panel"></div>
+  <p id="msg" class="muted" hidden></p>
+</main>
+<script src="../widget.js"></script>
+<script>
+(function () {
+  var BMC = window.BuyMeCompute;
+  var q = new URLSearchParams(location.search);
+  var msg = document.getElementById('msg');
+  function fail(text) {
+    msg.hidden = false;
+    msg.textContent = text + ' ';
+    var a = document.createElement('a'); a.href = '../start/'; a.textContent = 'Set up your own button';
+    msg.appendChild(a);
+  }
+  // Only configs from a GitHub repo are shown here, so every page is tied to a GitHub account,
+  // which the panel shows first.
+  var DEMO = {
+    name: 'Demo creator',
+    for: 'an open-source project',
+    unit: { label: 'H100-hour', price: 2.5 },
+    tiers: [1, 4, 10],
+    pay: { demo: true },
+    ran: [{ what: 'Example entry: a creator lists what supporters\u2019 compute ran here' }]
+  };
+  var load = q.has('demo')
+    ? Promise.resolve({ raw: DEMO, source: null })
+    : q.get('gh') ? BMC.loadConfig(function (k) { return q.get(k); }) : Promise.reject(new Error('This link is missing ?gh=user/repo.'));
+  load.then(function (res) {
+    var n = BMC.normalize(res.raw);
+    if (!n.config) throw new Error(n.errors.join(' '));
+    if (!Object.keys(n.config.pay).length) throw new Error('This creator has not added a way to get paid yet.');
+    document.title = 'Buy ' + n.config.name + ' compute';
+    BMC.renderPanel(document.getElementById('panel'), n.config, { source: res.source });
+  }).catch(function (e) { fail(e.message); });
+})();
+</script>
+</body>
+</html>
