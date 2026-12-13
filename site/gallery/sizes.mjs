@@ -1,5 +1,5 @@
 // CSS dimensions for the first gallery generation. Installed PNGs keep these sizes.
-export { galleryHighResArtwork } from './sizes-v3.mjs?v=7';
+export { galleryHighResArtwork } from './sizes-v3.mjs?v=8';
 
 export const galleryArtwork = {
   "term": [293, 181],

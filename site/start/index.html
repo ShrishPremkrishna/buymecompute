@@ -10,7 +10,7 @@
 <link rel="preload" href="../fonts/geist-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../product.css?v=1">
-<link rel="stylesheet" href="../studio/studio.css?v=5">
+<link rel="stylesheet" href="../studio/studio.css?v=6">
 </head>
 <body class="product">
 <header class="top">
@@ -89,6 +89,7 @@
         <section id="exporter" aria-labelledby="export-title" hidden>
           <h2 id="export-title" tabindex="-1">Share your badge</h2>
           <p class="publication-notice" id="publication-notice" role="status" hidden></p>
+          <label id="direct-option" hidden><input type="checkbox" id="direct-link">Skip the tip page and go straight to <span id="direct-name"></span></label>
           <div class="modes" role="group" aria-label="Share format">
             <button id="link-mode" type="button" aria-pressed="true">Link</button>
             <button id="code-mode" type="button" aria-pressed="false">Embed code</button>
@@ -124,6 +125,6 @@
     </aside>
   </div>
 </main>
-<script type="module" src="../studio/studio.mjs?v=7"></script>
+<script type="module" src="../studio/studio.mjs?v=8"></script>
 </body>
 </html>

@@ -8,7 +8,9 @@ Make a badge so people can tip you for compute through a payment provider you al
 2. Add your public payment link or payment address.
 3. Copy a share link or embed the badge in a website or GitHub README.
 
-A single web payment link usually opens the creator's provider directly. Multiple options and payment addresses use a page where supporters can choose a provider or copy the recipient details. Tips go to the creator through the selected payment method. Buy Me Compute never handles the money or issues compute credits. Use your provider for fees, receipts, and refunds.
+New badges open a tip page with GPU-hour estimates and a custom USD option. A single web link can skip that page. PayPal.Me and one-time GitHub Sponsors links can request a suggested amount. Existing price and renewal terms stay intact. Other providers set the amount or ask supporters to enter it.
+
+Tips go to the creator through the selected payment method. Buy Me Compute never handles the money or issues compute credits. Use your provider for fees, receipts, and refunds.
 
 [Creator guide](https://buymecompute.dev/docs/) · [Badge gallery](https://buymecompute.dev/?stickers) · [Demo checkout](https://buymecompute.dev/pay/?demo)
 

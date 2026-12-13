@@ -5,6 +5,7 @@ import { badgeDownload, badgeMarkup, badgeSvg } from '../site/studio/badge.mjs';
 import { agentPrompt, codeFor, platforms } from '../site/studio/exports.mjs';
 import { galleryBadgeImage } from '../site/gallery/art.mjs';
 import { galleryArtwork } from '../site/gallery/sizes.mjs';
+import { amountMode, customCents, dollars, suggestions, tipHandoff } from '../site/studio/tips.mjs';
 import { orderMethods, parsePayment, paymentDestination } from '../site/studio/payments.mjs';
 import { checkoutUrl, decodeProfile, encodeProfile, normalizeBadge, normalizeProfile, supportUrl } from '../site/studio/profile.mjs';
 import { classicSupportUrl, loadRepoConfig } from '../site/studio/repo.mjs';
@@ -60,7 +61,7 @@ test('Apple Pay is a conditional Stripe checkout option, never a separate paymen
     assert.equal(method.type, 'stripe');
     assert.equal(target.url, url);
     assert.match(target.checkoutNote, /may offer Apple Pay/);
-    assert.equal(checkoutUrl(normalizeProfile({ version: 2, methods: [method] }), 'https://example.org/'), url);
+    assert.equal(checkoutUrl(normalizeProfile({ version: 2, methods: [method] }), 'https://example.org/', '', { direct: true }), url);
     const sandbox = paymentDestination(parsePayment('https://' + host + '/test_Example123').method);
     assert.equal(sandbox.testMode, true);
     assert.match(sandbox.checkoutNote, /cannot accept real payments/);
@@ -153,7 +154,7 @@ test('PayPal.Me preserves positive amount requests and the optional three-letter
     const method = parsePayment(value).method;
     assert.deepEqual(method, { type: 'paypal', value });
     const saved = decodeProfile(encodeProfile({ version: 2, methods: [method] }));
-    assert.equal(checkoutUrl(saved, 'https://example.com/'), value);
+    assert.equal(checkoutUrl(saved, 'https://example.com/', '', { direct: true }), value);
     assert.equal(paymentDestination(saved.methods[0]).requestDetails, details);
   }
   for (const amount of ['0USD', '00.00', '0.0AUD', '-1USD', '12U', '12US', '12USDA', '25aud', '1.001USD', '1e2USD']) {
@@ -393,16 +394,21 @@ test('mixed valid and invalid profile methods never produce an export or a parti
   }
 });
 
-test('one HTTPS method is direct, wallet or multiple methods use the chooser, and a repo stays mutable', () => {
+test('tips are the default and only a single web destination can opt into direct routing', () => {
   const site = 'https://tool.example/';
   const value = 'https://github.com/sponsors/demo?amount=10&frequency=one-time';
   const single = normalizeProfile({ version: 2, methods: [{ type: 'github', value }] });
   assert.equal(single.name, '');
-  assert.equal(checkoutUrl(single, site), value);
+  assert.equal(checkoutUrl(single, site), supportUrl(single, site));
+  const direct = { direct: true };
+  assert.equal(checkoutUrl(single, site, '', direct), value);
+  assert.equal(checkoutUrl(single, site, 'demo/project', direct), site + 'support/?gh=demo%2Fproject');
+  assert.equal(checkoutUrl(profile, site, '', direct), supportUrl(profile, site));
   assert.equal(checkoutUrl(single, site, 'demo/project'), site + 'support/?gh=demo%2Fproject');
   assert.equal(checkoutUrl(profile, site), supportUrl(profile, site));
   const wallet = normalizeProfile({ version: 2, methods: [{ type: 'upi', value: 'creator@bank' }] });
   assert.equal(checkoutUrl(wallet, site), supportUrl(wallet, site));
+  assert.equal(checkoutUrl(wallet, site, '', direct), supportUrl(wallet, site));
   for (const unsupported of ['javascript:void(0)', 'https://github.com.example.invalid/sponsors/demo']) {
     assert.equal(checkoutUrl({ ...single, methods: [{ type: 'github', value: unsupported }] }, site), null);
   }
@@ -457,4 +463,89 @@ test('gallery selection survives profile sharing and preserves the same art in e
     assert.equal(galleryBadgeImage(value, assetBase), null);
     assert.equal(normalizeBadge({ preset: 'gallery', gallery: value }).preset, 'classic');
   }
+});
+
+test('compute suggestions are rounded USD estimates, custom input is exact whole cents', () => {
+  assert.deepEqual(suggestions.map(({ gpu, hours, cents }) => [gpu, hours, cents]),
+    [['A100', 1, 200], ['H100', 2, 900], ['H100', 5, 2200]]);
+  for (const [text, cents] of [['2', 200], [' 05.7 ', 570], ['0.01', 1], ['9999.99', 999999], ['10000', 1000000]]) {
+    assert.equal(customCents(text), cents);
+    assert.equal(customCents(dollars(cents)), cents);
+  }
+  for (const text of ['', '0', '0.00', '-1', '12.', '0.001', '3,50', '1e2', 'NaN', 'Infinity', '$10', '10000.01', '123456789']) {
+    assert.equal(customCents(text), null, text);
+  }
+});
+
+const destinationFor = (value, type) => paymentDestination(parsePayment(value, type).method);
+test('only flexible PayPal.Me and one-time GitHub profiles receive dollar amounts', () => {
+  const paypal = destinationFor('https://paypal.me/CaseTest/');
+  const github = destinationFor('https://github.com/sponsors/CaseTest');
+  const once = destinationFor(github.url + '?frequency=one-time');
+  for (const { cents } of suggestions) {
+    const value = dollars(cents);
+    assert.equal(tipHandoff(paypal, cents).url, paypal.url + '/' + value + 'USD');
+    for (const profile of [github, once]) {
+      assert.equal(tipHandoff(profile, cents).url, github.url + '?amount=' + value + '&frequency=one-time');
+      assert.equal(tipHandoff(profile, null).url, profile.url);
+    }
+  }
+  assert.equal(tipHandoff(paypal, 1250).url, paypal.url + '/12.50USD');
+  assert.equal(tipHandoff(github, 1250).url, undefined);
+  assert.match(tipHandoff(github, 1250).note, /whole dollars/);
+  for (const cents of [0, NaN, Infinity, -1, 200.5, 1000001]) {
+    assert.equal(tipHandoff(paypal, cents).url, undefined);
+    assert.equal(tipHandoff(github, cents).url, undefined);
+  }
+});
+
+test('existing amounts, notes, non-USD currencies and recurring requests are locked', () => {
+  for (const value of [
+    'https://paypal.me/demo/47.50', 'https://paypal.me/demo/25AUD', 'https://paypal.me/demo/10USD',
+    'https://github.com/sponsors/demo?amount=8', 'https://github.com/sponsors/demo?frequency=recurring',
+    'https://github.com/sponsors/demo?amount=10&frequency=one-time',
+    'upi://pay?pa=demo%40bank&cu=INR&am=17.50&tn=For%20compute'
+  ]) {
+    const target = destinationFor(value);
+    assert.equal(amountMode(target), 'locked');
+    for (const { cents } of suggestions) assert.equal(tipHandoff(target, cents).url, target.url);
+  }
+});
+
+test('provider-controlled checkout, manual and native transfers cannot inherit a USD request', () => {
+  for (const value of [
+    'buy.stripe.com/demo?client_reference_id=code10', 'donate.stripe.com/test_example', 'paypal.com/ncp/payment/abc',
+    'paypal.com/paypalme/demo', 'venmo.com/u/demo', '$demo', 'patreon.com/user?u=1234', 'liberapay.com/demo',
+    'opencollective.com/demo/donate', 'ko-fi.com/demo', 'wise.com/pay/r/demo', 'revolut.me/demo', 'buymeacoffee.com/demo'
+  ]) {
+    const target = destinationFor(value);
+    for (const { cents } of suggestions) {
+      const result = tipHandoff(target, cents);
+      assert.equal(result.url, target.url);
+      assert.equal(result.mode, 'checkout');
+      assert.match(result.note, /guide only/);
+    }
+  }
+  const zelle = destinationFor('creator@example.com', 'zelle');
+  assert.equal(tipHandoff(zelle, 100).url, undefined);
+  assert.match(tipHandoff(zelle, 100).note, /\$1 USD.*bank app/);
+  for (const [input, unit] of [
+    ['upi://pay?pa=demo%40bank&cu=INR&tn=Note', 'INR'], ['1BoatSLRHtKNngkdXEeobR76b53LETtpyT', 'BTC'],
+    ['ethereum:0x1111111111111111111111111111111111111111', 'ETH'], ['solana:So11111111111111111111111111111111111111112', 'SOL']
+  ]) {
+    const target = destinationFor(input);
+    const result = tipHandoff(target, 2200);
+    assert.equal(result.url, target.url);
+    assert.match(result.note, new RegExp(unit + '.*No conversion'));
+  }
+});
+
+test('billing frequency and documented payment minimums remain visible', () => {
+  const github = destinationFor('github.com/sponsors/demo?amount=9');
+  assert.match(tipHandoff(github, null).note, /monthly or one-time/);
+  assert.match(tipHandoff(destinationFor('buy.stripe.com/demo'), 900).note, /billing frequency/);
+  const cash = destinationFor('$demo');
+  assert.equal(tipHandoff(cash, 99).url, undefined);
+  assert.match(tipHandoff(cash, 99).note, /at least \$1/);
+  assert.equal(tipHandoff(cash, 100).url, cash.url);
 });

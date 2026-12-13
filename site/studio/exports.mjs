@@ -1,5 +1,5 @@
-import { badgeMarkup, badgeSvg, escapeHtml } from './badge.mjs?v=7';
-import { galleryBadgeImage } from '../gallery/art.mjs?v=7';
+import { badgeMarkup, badgeSvg, escapeHtml } from './badge.mjs?v=8';
+import { galleryBadgeImage } from '../gallery/art.mjs?v=8';
 
 export const platforms = {
   auto: { name: 'Detect my stack', note: 'Inspect the project before editing. Follow its existing framework and conventions.' },

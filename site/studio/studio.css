@@ -125,3 +125,6 @@ a.payment-link:hover { background: #d5eeff12; }
   .section-head a { font-size: 12px; }
   .export-actions .glass-button { flex: 1; }
 }
+
+#direct-option { margin-top: 9px; cursor: pointer; line-height: 1.5; }
+#direct-link { width: 17px; min-height: 17px; display: inline-block; vertical-align: middle; margin: 0 7px 2px 0; accent-color: var(--accent); }

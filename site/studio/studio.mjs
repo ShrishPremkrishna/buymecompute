@@ -1,12 +1,12 @@
-import { badgeDownload, badgeMarkup } from './badge.mjs?v=7';
-import { agentPrompt, codeFor, exportNote, platforms } from './exports.mjs?v=7';
-import { parsePayment, paymentDestination, providers } from './payments.mjs?v=7';
-import { checkoutUrl, defaultBadge, normalizeBadge, normalizeProfile, normalizeProfileMethod, presets } from './profile.mjs?v=7';
-import { classicSupportUrl, loadRepoConfig, parseRepoRef } from './repo.mjs?v=7';
-import { copyText, element, renderSupporter } from './supporter.mjs?v=7';
-import { galleryBadgeId } from '../gallery/art.mjs?v=7';
-import { badgeName, createGallery, galleryImage } from '../gallery/catalog.mjs?v=7';
-import { shapeCrystal } from '../crystal.mjs?v=7';
+import { badgeDownload, badgeMarkup } from './badge.mjs?v=8';
+import { agentPrompt, codeFor, exportNote, platforms } from './exports.mjs?v=8';
+import { parsePayment, paymentDestination, providers } from './payments.mjs?v=8';
+import { checkoutUrl, defaultBadge, normalizeBadge, normalizeProfile, normalizeProfileMethod, presets } from './profile.mjs?v=8';
+import { classicSupportUrl, loadRepoConfig, parseRepoRef } from './repo.mjs?v=8';
+import { copyText, element, renderSupporter } from './supporter.mjs?v=8';
+import { galleryBadgeId } from '../gallery/art.mjs?v=8';
+import { badgeName, createGallery, galleryImage } from '../gallery/catalog.mjs?v=8';
+import { shapeCrystal } from '../crystal.mjs?v=8';
 
 const $ = id => document.getElementById(id);
 const base = new URL('../', import.meta.url);
@@ -54,6 +54,7 @@ function restore() {
   $('repo').value = typeof raw.repo === 'string' ? raw.repo : '';
   $('payment-input').value = pending ?? '';
   $('payment-type').value = selected ?? '';
+  $('direct-link').checked = raw.direct === true;
   $('customize').open = badge.preset === 'custom';
   if (['code', 'prompt'].includes(raw.mode)) mode = raw.mode;
   for (const key of Object.keys(platformChoice)) {
@@ -69,7 +70,7 @@ function save() {
       ...getRawProfile(),
       repo: $('repo').value,
       pendingPayment: $('payment-input').value,
-      paymentType: $('payment-type').value, mode, platformChoice
+      paymentType: $('payment-type').value, mode, platformChoice, direct: $('direct-link').checked
     }));
   } catch {}
 }
@@ -228,7 +229,10 @@ async function verifyRepo() {
 
 function drawExport() {
   const repo = verifiedRepo(profile);
-  const share = profile ? checkoutUrl(profile, base, repo) : null;
+  const single = !repo && profile?.methods.length === 1 ? paymentDestination(profile.methods[0]) : null;
+  $('direct-option').hidden = single?.capability !== 'web';
+  $('direct-name').textContent = single?.name || '';
+  const share = profile ? checkoutUrl(profile, base, repo, { direct: $('direct-link').checked }) : null;
   const direct = share && new URL(share).origin !== base.origin;
   const destination = direct ? paymentDestination(profile.methods[0]) : null;
   const platform = $('platform').value;
@@ -492,6 +496,7 @@ $('payment-type').addEventListener('change', () => {
   refresh();
 });
 $('add-payment').addEventListener('click', () => addPayment());
+$('direct-link').addEventListener('change', () => refresh());
 $('discard-draft').addEventListener('click', () => {
   unreadableDraft = false;
   $('discard-draft').hidden = true;

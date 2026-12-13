@@ -1,5 +1,5 @@
-import { parsePayment, paymentDestination } from './payments.mjs?v=7';
-import { galleryBadgeId } from '../gallery/art.mjs?v=7';
+import { parsePayment, paymentDestination } from './payments.mjs?v=8';
+import { galleryBadgeId } from '../gallery/art.mjs?v=8';
 
 export const defaultBadge = {
   preset: 'classic', text: 'Buy me compute', background: '#2849ec',
@@ -88,10 +88,10 @@ export function supportUrl(profile, base, repo = '') {
   return url.href;
 }
 
-export function checkoutUrl(profile, base, repo = '') {
+export function checkoutUrl(profile, base, repo = '', { direct = false } = {}) {
   const validated = normalizeProfile(profile);
   if (!validated) return null;
-  if (!repo && validated.methods.length === 1) {
+  if (direct && !repo && validated.methods.length === 1) {
     const { capability, url } = paymentDestination(validated.methods[0]);
     if (capability === 'web' && new URL(url).protocol === 'https:') return url;
   }

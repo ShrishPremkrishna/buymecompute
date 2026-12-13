@@ -1,4 +1,4 @@
-import * as sizes from './sizes.mjs?v=7';
+import * as sizes from './sizes.mjs?v=8';
 
 export function galleryBadgeId(value) {
   return typeof value === 'string' && Object.hasOwn(sizes.galleryArtwork, value) ? value : '';

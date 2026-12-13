@@ -1,5 +1,5 @@
-import { galleryBadgeImage } from './art.mjs?v=7';
-import { galleryArtwork } from './sizes.mjs?v=7';
+import { galleryBadgeImage } from './art.mjs?v=8';
+import { galleryArtwork } from './sizes.mjs?v=8';
 
 const names = {
   term: 'Terminal', termlight: 'Light terminal', gpu: 'Graphics card', pcb: 'Circuit board',

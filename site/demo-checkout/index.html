@@ -5,20 +5,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Demo checkout</title>
-<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../product.css?v=1">
 <style>
-body{background:#fafafa}main{max-width:420px;padding-top:32px}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
-.banner{background:#fff4e5;color:#7a4a00;font-size:13px;border-radius:8px;padding:8px 10px;margin-bottom:16px}
+main { width: min(100% - 24px, 440px); margin: 4vh auto; overflow-wrap: anywhere; }
+.brand { width: fit-content; margin: 0 auto 20px; }
+.banner { color: #ffe0a7; background: #49331599; font-size: 14px; border-radius: 10px; padding: 12px; margin-bottom: 18px; }
+.muted { color: var(--muted); }
+.err { color: #ffb6ab; }
+label { display: block; font-size: 14px; margin-block: 14px 5px; }
+input { width: 100%; min-height: 44px; background: var(--bg); border: 1px solid var(--line); padding: 8px 12px; border-radius: 12px; }
+.row { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
 .sum{display:flex;justify-content:space-between;font-size:14px;margin:4px 0}.sum b{font-size:20px}
 .pay{width:100%;justify-content:center;margin-top:18px;height:44px;font-size:15px}
 .done{text-align:center}.done h1{font-size:22px;margin:8px 0}
 </style>
 </head>
-<body>
+<body class="product">
 <main>
-  <div class="card" id="form">
-    <div class="banner">Demo checkout. No money moves and nothing is saved. Real buttons send buyers to the creator's own GitHub Sponsors, Stripe or PayPal page instead.</div>
+  <a class="pill brand" href="../"><span class="logo" aria-hidden="true"></span>Buy Me Compute</a>
+  <div class="surface" id="form">
+    <div class="banner"><strong>Demo checkout.</strong> Use only the sample details below. No money moves and nothing is saved.</div>
     <div class="sum"><span id="what"></span><b id="amount"></b></div>
     <div class="sum muted"><span>To</span><span id="to"></span></div>
     <form id="f" novalidate>
@@ -31,10 +38,10 @@ body{background:#fafafa}main{max-width:420px;padding-top:32px}
         <div><label for="cvc">CVC</label><input id="cvc" value="123" autocomplete="off"></div>
       </div>
       <p class="err" id="err" hidden></p>
-      <button class="btn pay" id="paybtn" type="submit"></button>
+      <button class="glass-button primary pay" id="paybtn" type="submit"></button>
     </form>
   </div>
-  <div class="card done" id="ok" hidden>
+  <div class="surface done" id="ok" hidden>
     <h1>Thanks!</h1>
     <p id="okline"></p>
     <p class="muted" style="font-size:13px">This was a demo, so nothing was charged.</p>

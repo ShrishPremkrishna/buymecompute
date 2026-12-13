@@ -1,4 +1,4 @@
-import { isBitcoinAddress, isEthereumAddress, isSolanaAddress } from './crypto-addresses.mjs?v=7';
+import { isBitcoinAddress, isEthereumAddress, isSolanaAddress } from './crypto-addresses.mjs?v=8';
 
 const slug = '[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}';
 const account = '[A-Za-z0-9][A-Za-z0-9_-]{0,79}';
@@ -42,7 +42,7 @@ function normalizeEmail(value) {
 
 export const providers = {
   stripe: {
-    name: 'Stripe', mark: 'S', color: '#5a4ce5',
+    name: 'Stripe', tipNote: 'Check the total and billing frequency on Stripe. Enter a tip there if offered.', mark: 'S', color: '#5a4ce5',
     hosts: ['buy.stripe.com', 'donate.stripe.com'], path: '/' + token, example: 'buy.stripe.com/…',
     // Wallet eligibility is determined on the creator's hosted checkout.
     wallet: {
@@ -52,8 +52,8 @@ export const providers = {
     }
   },
   paypal: { name: 'PayPal', mark: 'P', color: '#16499c', hosts: ['paypal.me', 'paypal.com'], paths: { 'paypal.me': '/[A-Za-z0-9]{1,20}(?:/[^/]+)?', 'paypal.com': '/(?:paypalme/[A-Za-z0-9]{1,20}|ncp/payment/' + token + ')' }, handle: 'https://paypal.me/', example: 'paypal.me/yourname' },
-  venmo: { name: 'Venmo', mark: 'V', color: '#146cb4', hosts: ['venmo.com', 'account.venmo.com'], path: '/u/' + account, handle: 'https://venmo.com/u/', example: 'venmo.com/u/yourname or @yourname' },
-  cashapp: { name: 'Cash App', mark: '$', color: '#137143', hosts: ['cash.app'], path: '/\\$[A-Za-z0-9_]{1,20}', handle: 'https://cash.app/$', example: '$YourCashtag' },
+  venmo: { tipNote: 'Enter the amount in Venmo.', name: 'Venmo', mark: 'V', color: '#146cb4', hosts: ['venmo.com', 'account.venmo.com'], path: '/u/' + account, handle: 'https://venmo.com/u/', example: 'venmo.com/u/yourname or @yourname' },
+  cashapp: { minimumCents: 100, tipNote: 'Enter the amount in Cash App.', name: 'Cash App', mark: '$', color: '#137143', hosts: ['cash.app'], path: '/\\$[A-Za-z0-9_]{1,20}', handle: 'https://cash.app/$', example: '$YourCashtag' },
   zelle: { name: 'Zelle', mark: 'Z', color: '#6133a7', example: 'Enrolled email or US mobile number', manual: {
     normalize: value => normalizeEmail(value) || normalizeNanpNumber(value),
     copyLabel: value => value.startsWith('+1') ? 'Copy number' : 'Copy email',
@@ -61,18 +61,18 @@ export const providers = {
     instructions: 'Open your bank or credit union’s app, choose Zelle, and enter this recipient. Check the name your bank shows before sending.',
     risk: 'Send only to people you know and trust. Payments to enrolled recipients can’t be canceled and Zelle offers no purchase protection.'
   } },
-  github: { name: 'GitHub Sponsors', mark: '♥', color: '#26263b', hosts: ['github.com'], path: '/sponsors/[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}', handle: 'https://github.com/sponsors/', example: 'github.com/sponsors/yourname' },
-  kofi: { name: 'Ko-fi', mark: 'K', color: '#ac304a', hosts: ['ko-fi.com'], path: '/' + account, handle: 'https://ko-fi.com/', example: 'ko-fi.com/yourname' },
-  patreon: { name: 'Patreon', mark: 'P', color: '#26263b', hosts: ['patreon.com'], path: '/(?:c/|user/)?' + slug, handle: 'https://www.patreon.com/c/', example: 'patreon.com/c/yourname' },
-  liberapay: { name: 'Liberapay', mark: 'L', color: '#815300', hosts: ['liberapay.com'], path: '/' + account + '(?:/donate)?', handle: 'https://liberapay.com/', example: 'liberapay.com/yourname' },
-  opencollective: { name: 'Open Collective', mark: 'O', color: '#2459bb', hosts: ['opencollective.com'], path: '/' + account + '(?:/donate|/contribute(?:/' + slug + ')?)?', handle: 'https://opencollective.com/', example: 'opencollective.com/yourcollective/donate' },
-  wise: { name: 'Wise', mark: 'W', color: '#3b6424', hosts: ['wise.com'], path: '/pay/(?:me/' + slug + '|r/' + token + ')', handle: 'https://wise.com/pay/me/', example: 'wise.com/pay/me/yourname' },
+  github: { sponsor: true, name: 'GitHub Sponsors', mark: '♥', color: '#26263b', hosts: ['github.com'], path: '/sponsors/[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}', handle: 'https://github.com/sponsors/', example: 'github.com/sponsors/yourname' },
+  kofi: { tipNote: 'Check the unit price and total on Ko-fi.', name: 'Ko-fi', mark: 'K', color: '#ac304a', hosts: ['ko-fi.com'], path: '/' + account, handle: 'https://ko-fi.com/', example: 'ko-fi.com/yourname' },
+  patreon: { tipNote: 'Review membership pricing and renewal on Patreon.', name: 'Patreon', mark: 'P', color: '#26263b', hosts: ['patreon.com'], path: '/(?:c/|user/)?' + slug, handle: 'https://www.patreon.com/c/', example: 'patreon.com/c/yourname' },
+  liberapay: { tipNote: 'Choose an amount, period and renewal on Liberapay.', name: 'Liberapay', mark: 'L', color: '#815300', hosts: ['liberapay.com'], path: '/' + account + '(?:/donate)?', handle: 'https://liberapay.com/', example: 'liberapay.com/yourname' },
+  opencollective: { tipNote: 'Check the currency and frequency on Open Collective.', name: 'Open Collective', mark: 'O', color: '#2459bb', hosts: ['opencollective.com'], path: '/' + account + '(?:/donate|/contribute(?:/' + slug + ')?)?', handle: 'https://opencollective.com/', example: 'opencollective.com/yourcollective/donate' },
+  wise: { tipNote: 'Check the request and currency on Wise.', name: 'Wise', mark: 'W', color: '#3b6424', hosts: ['wise.com'], path: '/pay/(?:me/' + slug + '|r/' + token + ')', handle: 'https://wise.com/pay/me/', example: 'wise.com/pay/me/yourname' },
   revolut: { name: 'Revolut', mark: 'R', color: '#26263b', hosts: ['revolut.me'], path: '/' + slug, handle: 'https://revolut.me/', example: 'revolut.me/yourname' },
-  bmac: { name: 'Buy Me a Coffee', mark: 'B', color: '#805200', hosts: ['buymeacoffee.com'], path: '/' + account, handle: 'https://buymeacoffee.com/', example: 'buymeacoffee.com/yourname' },
-  upi: { name: 'UPI', mark: 'U', color: '#585545', address: input => upiId.test(input), scheme: 'upi://pay?cu=INR&pa=', example: 'yourname@bank' },
-  bitcoin: { name: 'Bitcoin', mark: '₿', color: '#9e500a', address: isBitcoinAddress, scheme: 'bitcoin:', example: 'bc1… or 1… / 3…' },
-  ethereum: { name: 'Ethereum', mark: 'Ξ', color: '#4c55a0', address: isEthereumAddress, scheme: 'ethereum:', example: '0x… on Ethereum mainnet', invalidAddress: ethereumFormatError },
-  solana: { name: 'Solana', mark: 'S', color: '#6850b6', address: isSolanaAddress, scheme: 'solana:', example: 'Your Solana mainnet wallet address', invalidAddress: 'Enter your Solana mainnet wallet address.' }
+  bmac: { tipNote: 'Check the price per coffee and total at checkout.', name: 'Buy Me a Coffee', mark: 'B', color: '#805200', hosts: ['buymeacoffee.com'], path: '/' + account, handle: 'https://buymeacoffee.com/', example: 'buymeacoffee.com/yourname' },
+  upi: { unit: 'INR', name: 'UPI', mark: 'U', color: '#585545', address: input => upiId.test(input), scheme: 'upi://pay?cu=INR&pa=', example: 'yourname@bank' },
+  bitcoin: { unit: 'BTC', name: 'Bitcoin', mark: '₿', color: '#9e500a', address: isBitcoinAddress, scheme: 'bitcoin:', example: 'bc1… or 1… / 3…' },
+  ethereum: { unit: 'ETH', name: 'Ethereum', mark: 'Ξ', color: '#4c55a0', address: isEthereumAddress, scheme: 'ethereum:', example: '0x… on Ethereum mainnet', invalidAddress: ethereumFormatError },
+  solana: { unit: 'SOL', name: 'Solana', mark: 'S', color: '#6850b6', address: isSolanaAddress, scheme: 'solana:', example: 'Your Solana mainnet wallet address', invalidAddress: 'Enter your Solana mainnet wallet address.' }
 };
 
 const aliases = {
@@ -243,6 +243,7 @@ export function paymentDestination(method) {
       ...provider,
       url: upi ? method.value : provider.scheme + encodeURIComponent(method.value) + (method.type === 'ethereum' ? '@1' : ''),
       target: upi ? upi.get('pa') : method.value,
+      requestAmount: amount,
       requestDetails: [amount && upi.get('cu') + ' ' + amount, note && 'Note: ' + note].filter(Boolean).join(' · '),
       capability: 'app',
       copyLabel: 'Copy address',
@@ -252,15 +253,19 @@ export function paymentDestination(method) {
   }
   const { hostname, pathname, searchParams } = new URL(method.value);
   let requestDetails = '';
+  let requestAmount, frequency;
   if (method.type === 'github') {
     const amount = searchParams.get('amount');
-    requestDetails = [amount && '$' + amount, searchParams.get('frequency')].filter(Boolean).join(' · ');
+    requestAmount = amount;
+    frequency = searchParams.get('frequency');
+    requestDetails = [amount && '$' + amount, frequency].filter(Boolean).join(' · ');
   }
   if (method.type === 'patreon' && searchParams.has('u')) {
     requestDetails = 'Recipient ID ' + searchParams.get('u');
   }
   if (hostname === 'paypal.me') {
     const amount = paypalMeAmount.exec(pathname.split('/')[2] ?? '');
+    requestAmount = amount?.[1];
     if (amount) requestDetails = amount[2] ? amount[2] + ' ' + amount[1] : amount[1] + ' · creator’s default currency';
   }
   const testMode = method.type === 'stripe' && pathname.startsWith('/test_');
@@ -269,7 +274,7 @@ export function paymentDestination(method) {
     capability: 'web',
     url: method.value,
     target: hostname + pathname,
-    requestDetails,
+    requestDetails, requestAmount, frequency,
     testMode,
     checkoutNote: testMode ? 'Stripe test link. It cannot accept real payments.' : provider.wallet?.note,
     action: 'Continue with ' + provider.name

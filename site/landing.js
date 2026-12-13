@@ -1,8 +1,8 @@
 /* Buy Me Compute landing page: drifting badges, pivot board, and glass optics. */
-import { galleryBadgeImage } from './gallery/art.mjs?v=7';
+import { galleryBadgeImage } from './gallery/art.mjs?v=8';
 import { mountBoard } from './pivot-board.mjs?v=3';
-import { shapeCrystal } from './crystal.mjs?v=7';
-import { createGallery, badgeName } from './gallery/catalog.mjs?v=7';
+import { shapeCrystal } from './crystal.mjs?v=8';
+import { createGallery, badgeName } from './gallery/catalog.mjs?v=8';
 
 (function () {
   'use strict';

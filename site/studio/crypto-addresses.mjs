@@ -1,4 +1,4 @@
-import { base58, bech32, bech32m, createBase58check, keccak_256, sha256 } from './vendor/address-primitives.mjs?v=7';
+import { base58, bech32, bech32m, createBase58check, keccak_256, sha256 } from './vendor/address-primitives.mjs?v=8';
 
 const bitcoinBase58check = createBase58check(sha256);
 const base58Address = /^[1-9A-HJ-NP-Za-km-z]+$/;

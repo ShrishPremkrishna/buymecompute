@@ -5,14 +5,43 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Buy me compute</title>
-<link rel="stylesheet" href="../site.css">
-<style>body{background:#fafafa}main{max-width:420px;padding-top:32px}#msg{text-align:center}</style>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../product.css?v=1">
+<style>
+main { width: min(100% - 24px, 480px); margin: 4vh auto; }
+.brand { width: fit-content; margin: 0 auto 20px; }
+#msg { text-align: center; color: var(--muted); }
+</style>
 </head>
-<body>
+<body class="product">
 <main>
+  <a class="pill brand" href="../"><span class="logo" aria-hidden="true"></span>Buy Me Compute</a>
   <div id="panel"></div>
   <p id="msg" class="muted" hidden></p>
 </main>
+<!-- Hosted styling is scoped to this page. Embedded widgets keep their own theme. -->
+<template id="classic-theme">
+  <style>
+    :host { color: var(--ink); font-family: Geist, system-ui, sans-serif; }
+    .inline .panel { max-width: none; border: 0; border-radius: var(--radius); padding: clamp(16px, 4vw, 28px);
+      background: var(--glass-fill); box-shadow: var(--edge); overflow-wrap: anywhere; }
+    h2 { font-size: 24px; font-weight: 550; letter-spacing: -.04em; }
+    .src, .for, .rate, .tier, .custom, .total, .rail span, .note, .ran, .foot { color: var(--muted); }
+    .src b, .tier b, .total b, .rail, .ran b { color: var(--ink); }
+    .warn { color: #ffe0a7; background: #49331599; }
+    .tier, .rail { background: #19252e; border: 0; box-shadow: var(--edge); border-radius: 13px; }
+    .tier:hover, .rail:hover { background: #293c47; }
+    .tier[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); background: #2a4454; }
+    .tier b { font-size: 22px; }
+    .tiers { flex-wrap: wrap; }
+    .tier { flex-basis: 74px; }
+    .custom input { font-size: 16px; min-height: 44px; width: 88px; background: var(--bg); color: var(--ink); border-color: var(--line); }
+    .total { margin: 20px 0 12px; }
+    .ran { border-color: var(--line); }
+    .foot { font-size: 13px; }
+    .foot a, .tier:focus-visible, .rail:focus-visible { color: var(--accent); outline-color: var(--accent); }
+  </style>
+</template>
 <script src="../widget.js"></script>
 <script>
 (function () {
@@ -43,7 +72,14 @@
     if (!n.config) throw new Error(n.errors.join(' '));
     if (!Object.keys(n.config.pay).length) throw new Error('This creator has not added a way to get paid yet.');
     document.title = 'Buy ' + n.config.name + ' compute';
-    BMC.renderPanel(document.getElementById('panel'), n.config, { source: res.source });
+    var panel = BMC.renderPanel(document.getElementById('panel'), n.config, { source: res.source });
+    panel.getRootNode().appendChild(document.getElementById('classic-theme').content.cloneNode(true));
+    if (n.config.pay.stripe) {
+      var note = document.createElement('p');
+      note.className = 'warn';
+      note.textContent = 'Stripe sets the final price. The selected tier is a reference only. Check the total and billing frequency on Stripe.';
+      panel.querySelector('.rails').before(note);
+    }
   }).catch(function (e) { fail(e.message); });
 })();
 </script>

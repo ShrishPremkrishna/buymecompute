@@ -9,20 +9,21 @@
 <link rel="icon" href="../studio/chip.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../product.css?v=1">
-<link rel="stylesheet" href="../studio/studio.css?v=5">
+<link rel="stylesheet" href="../studio/studio.css?v=6">
+<link rel="stylesheet" href="../studio/tips.css?v=1">
 </head>
 <body class="product support-page">
 <main>
   <a class="pill brand" href="../"><span class="logo" aria-hidden="true"></span>Buy Me Compute</a>
-  <section class="surface support-card" id="support" aria-live="polite">
+  <section class="surface support-card" id="support">
     <p>Loading payment options…</p>
     <noscript><p>Enable JavaScript to open this payment page.</p></noscript>
   </section>
 </main>
 <script type="module">
-import { decodeProfile, supporterTitle } from '../studio/profile.mjs?v=7';
-import { classicSupportUrl, loadRepoConfig } from '../studio/repo.mjs?v=7';
-import { element, renderSupporter } from '../studio/supporter.mjs?v=7';
+import { decodeProfile, supporterTitle } from '../studio/profile.mjs?v=8';
+import { classicSupportUrl, loadRepoConfig } from '../studio/repo.mjs?v=8';
+import { element, renderSupporter } from '../studio/supporter.mjs?v=8';
 
 const container = document.getElementById('support');
 const refs = new URLSearchParams(location.search).getAll('gh');

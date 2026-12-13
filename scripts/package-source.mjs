@@ -53,6 +53,8 @@ const required = [
   'site/studio/studio.css',
   'site/studio/studio.mjs',
   'site/studio/supporter.mjs',
+  'site/studio/tips.css',
+  'site/studio/tips.mjs',
   'site/studio/vendor/PROVENANCE.md',
   'site/studio/vendor/address-primitives.mjs',
   'site/studio/vendor/noble-hashes.LICENSE',

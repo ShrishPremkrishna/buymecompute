@@ -106,7 +106,11 @@
           </div>
         </dl>
         <h3>Preview it before sharing</h3>
-        <p>Open the link or activate your installed badge by clicking it or using the keyboard. By default, a single web payment link takes people straight to your provider. Multiple payment options, wallet addresses, and Zelle open a page where people can select a provider, open a supported app, or copy the recipient details. Follow the intended option and check the recipient and any preset amount on the provider’s page.</p>
+        <p>Click the installed badge or press Enter with the badge focused. It opens your tip page. For a single web link you can choose <b>Skip the tip page</b> in setup. Previously shared direct links still go straight to the provider.</p>
+        <h3>How much is a GPU hour?</h3>
+        <p>The tip page suggests roughly an hour on an A100, two hours on an H100 or five hours on an H100. We rounded <a href="https://www.runpod.io/pricing">Runpod’s on-demand prices</a> to the nearest dollar. You can also enter a custom USD amount. These examples help size a tip. Capacity, local pricing, fees and taxes vary.</p>
+        <p>With a plain <a href="https://www.paypal.com/us/cshelp/article/paypalme-frequently-asked-questions-help432">PayPal.Me</a> link we request the selected amount in USD. On <a href="https://docs.github.com/en/sponsors/sponsoring-open-source-contributors/sponsoring-an-open-source-contributor-through-github">GitHub Sponsors</a> we request a one-time whole-dollar amount where custom sponsorships are available. Existing amounts and recurring requests stay as the creator set them.</p>
+        <p>Other links keep their original destination. Enter the tip there if supported. For Zelle, copy the amount and recipient separately. For UPI and crypto, enter the amount in rupees or the wallet’s own currency. We don’t convert USD. Always check the recipient, total, currency and renewal terms before you send anything.</p>
 
         <h3>Keep the same link when payment details change</h3>
         <p>In setup, expand <b>Manage links on GitHub</b>. Download <code>buymecompute.json</code>, put it at the root of a public repo’s default branch, and choose <b>Verify repository</b>. This checks that the file currently matches your badge and payment details. The resulting badge reads the public config and uses a hosted payment page even with just one provider. Use separate repositories for the current setup and classic compute-tier configs.</p>

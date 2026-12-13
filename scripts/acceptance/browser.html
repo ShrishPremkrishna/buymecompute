@@ -5,7 +5,7 @@
 <h1>Buy Me Compute local acceptance</h1>
 <pre id="results" data-state="running"></pre>
 <script type="module">
-import { decodeProfile, encodeProfile, normalizeProfile } from '/studio/profile.mjs?v=7';
+import { decodeProfile, encodeProfile, normalizeProfile } from '/studio/profile.mjs?v=8';
 
 const result = document.getElementById('results');
 const outcomes = [];
@@ -67,6 +67,13 @@ function chooseProvider(win, $, value) {
 function pasteMethod(win, $, value = directPayPal) {
   type(win, $('payment-input'), value);
   expect(!$('exporter').hidden, 'A valid paste did not open export');
+}
+function singleDestination($) {
+  const url = activeShare($);
+  if (url?.pathname !== '/support/' || !url.hash) return null;
+  const profile = decodeProfile(url.hash.slice(1));
+  if (profile?.methods.length === 1) return profile.methods[0].value;
+  return null;
 }
 function htmlExport($) {
   $('code-mode').click();
@@ -156,7 +163,7 @@ function expectSafeShare($, label) {
   expect(!share?.searchParams.has('gh'), label + ': displayed unvalidated GitHub link ' + share?.href);
   expect(!/support\/\?gh=/i.test($('output').textContent) || $('copy-export').disabled,
     label + ': unvalidated repo link is still present in the active export');
-  expect(share?.href === directPayPal && !$('copy-link').disabled,
+  expect(singleDestination($) === directPayPal && !$('copy-link').disabled,
     label + ': the existing provider link is no longer usable');
 }
 
@@ -167,7 +174,10 @@ await check('A single paste creates usable prompt and HTML exports without a nam
     pasteMethod(win,$,directGitHub);
     expect($('link-mode').getAttribute('aria-pressed') === 'true' && !$('copy-link').hidden,
       'Payment link is not the default export');
+    expect(singleDestination($) === directGitHub, 'Default tip page lost the requested payment');
     $('prompt-mode').click();
+    expect($('output').textContent.includes(activeShare($).href),'Prompt lost the default tip link');
+    $('direct-link').click();
     expect($('output').textContent.includes('/gallery/postit.png'),'Prompt lost the gallery image');
     expect($('output').textContent.includes(directGitHub),'Prompt lost the provider parameters');
     expect(htmlExport($).includes('/gallery/postit.png'),'Raw code lost the gallery image');
@@ -184,9 +194,10 @@ await check('A single paste creates usable prompt and HTML exports without a nam
   });
 });
 
-await check('An installed one-destination badge activates the precise provider link', async () => {
+await check('An installed direct badge activates the precise provider link', async () => {
   const html = await page('/start/?badge=postit&reset=1', (win,doc,$) => {
     pasteMethod(win,$,directGitHub);
+    $('direct-link').click();
     return htmlExport($);
   });
   await installBadge(html,async (frame,link) => {
@@ -201,6 +212,102 @@ await check('An installed one-destination badge activates the precise provider l
     link.click();
     expect(requested === directGitHub,'The installed badge activated the wrong destination');
   });
+});
+
+await check('Installed default badge offers compute tips, exact PayPal requests and safe custom editing', async () => {
+  const html = await page('/start/?badge=postit&reset=1', (win,doc,$) => {
+    pasteMethod(win,$);
+    expect(singleDestination($) === directPayPal && !$('direct-option').hidden && !$('direct-link').checked,
+      'A single web link did not default to the tip page');
+    return htmlExport($);
+  });
+  await installBadge(html,async (frame,link) => {
+    frame.style.width = '320px';
+    const shared = link.href;
+    await new Promise(resolve => {
+      frame.addEventListener('load',resolve,{once:true});
+      link.click();
+    });
+    await waitForTasks();
+    const win = frame.contentWindow;
+    const doc = frame.contentDocument;
+    const target = doc.querySelector('.payment-link');
+    const presets = [...doc.querySelectorAll('.tip-preset')];
+    expect(target.href === directPayPal && presets.length === 3 && doc.querySelector('.support-badge img').src.endsWith('/postit.png'),
+      'The default badge changed the recipient, art or initial amount');
+    for (const [i, usd] of ['2','9','22'].entries()) {
+      presets[i].click();
+      expect(target.href === directPayPal + '/' + usd + 'USD' && doc.querySelectorAll('.tip-preset[aria-pressed=true]').length === 1,
+        'PayPal did not request the selected USD amount');
+    }
+    doc.querySelector('.custom-tip').click();
+    const input = doc.querySelector('.tip-field input');
+    expect(doc.activeElement === input && !target.hasAttribute('href'), 'Empty custom field reused a preset');
+    for (const text of ['0','-1','12.001','NaN','1e3','10000.01']) {
+      type(win,input,text);
+      expect(!target.hasAttribute('href') && doc.querySelector('.copy-amount').hidden &&
+        input.getAttribute('aria-invalid') === 'true' && doc.querySelector('.amount-error').textContent,
+        'Invalid custom amount left a stale payment option');
+    }
+    type(win,input,'12.50');
+    presets[0].click();
+    doc.querySelector('.custom-tip').click();
+    expect(input.value === '12.50' && win.location.href === shared && doc.documentElement.scrollWidth <= 320,
+      'Custom draft lost, leaked into the URL, or overflowed');
+    let requested;
+    target.addEventListener('click', event => { event.preventDefault(); requested = event.currentTarget.href; }, {once:true});
+    target.click();
+    expect(requested === directPayPal + '/12.50USD','Activation changed the amount or recipient');
+    doc.querySelector('.clear-tip').click();
+    expect(target.href === directPayPal && doc.activeElement === doc.querySelector('.custom-tip'),
+      'Clearing the draft left a stale amount or lost focus');
+  });
+});
+
+await check('Tip selection keeps fixed, monthly, native and provider-controlled routes distinct', async () => {
+  const methods = [
+    {type:'github',value:'https://github.com/sponsors/acceptance-demo'},
+    {type:'github',value:'https://github.com/sponsors/fixture?amount=5&frequency=recurring'},
+    {type:'stripe',value:'https://buy.stripe.com/demo?client_reference_id=abc'},
+    {type:'paypal',value:directPayPal + '/47.50AUD'},
+    {type:'upi',value:'acceptance@bank'}
+  ];
+  await page('/support/#' + encodeProfile({version:2,methods}), (win,doc) => {
+    const rows = [...doc.querySelectorAll('.payment-row')];
+    const [github, monthly] = rows.filter(row => row.dataset.method === 'github');
+    const url = row => row.querySelector('a').href;
+    const fixed = rows.filter(row => row !== github);
+    const saved = fixed.map(url);
+    doc.querySelectorAll('.tip-preset')[1].click();
+    expect(url(github) === methods[0].value + '?amount=9&frequency=one-time' && url(monthly) === methods[1].value,
+      'GitHub changed cadence or lost a whole-dollar tip');
+    expect(fixed.every((row,i) => url(row) === saved[i]) && rows[0].textContent.includes('guide only') &&
+      doc.querySelector('[data-method=upi]').textContent.includes('No conversion'), 'Provider amount overrides were misrepresented');
+    doc.querySelector('.custom-tip').click();
+    type(win, doc.querySelector('.tip-field input'), '1.99');
+    expect(!url(github) && /whole dollars/.test(github.textContent) && fixed.every((row,i) => url(row) === saved[i]),
+      'Fractional custom input was rounded or changed another request');
+  },390);
+});
+
+await check('Custom amounts show a linked error when the only provider cannot accept them', async () => {
+  for (const [provider, value, amount, note] of [
+    ['github','https://github.com/sponsors/fixture','2.50',/whole dollars/],
+    ['cashapp','https://cash.app/$demo','0.99',/at least \$1/]
+  ]) {
+    await page('/support/#' + encodeProfile({version:2,methods:[{type:provider,value}]}), (win,doc) => {
+      doc.querySelector('.custom-tip').click();
+      const input = doc.querySelector('.tip-field input');
+      const reason = doc.querySelector('.tip-handoff');
+      type(win,input,amount);
+      expect(input.getAttribute('aria-invalid') === 'true' && input.getAttribute('aria-describedby').includes(reason.id) &&
+        note.test(reason.textContent) && !doc.querySelector('.payment-link').hasAttribute('href') &&
+        doc.querySelector('.copy-amount').hidden, 'Invalid payment had no accessible recovery path');
+      type(win,input,'2');
+      expect(doc.querySelector('.payment-link').href && input.getAttribute('aria-invalid') === 'false',
+        'Fixing the amount did not restore the payment link');
+    });
+  }
 });
 
 await check('An installed two-destination badge really navigates to the local chooser', async () => {
@@ -237,6 +344,7 @@ await check('Apple Pay setup hands off to the exact hosted Stripe link in both i
       $('create-stripe-link').hostname === 'dashboard.stripe.com' && !activeShare($),
       'Apple Pay must request a creator-owned Stripe Payment Link');
     pasteMethod(win,$,stripe);
+    $('direct-link').click();
     expect(activeShare($)?.href === stripe && /may offer Apple Pay/.test($('support-preview').textContent),
       'Missing Stripe handoff or checkout eligibility guidance');
     const direct = htmlExport($);
@@ -274,9 +382,13 @@ await check('A standalone wallet method opens a chooser and its address can be c
     expect(link?.href.startsWith('upi://pay?'),'Wallet destination was not shown');
     const params = new URL(link.href).searchParams;
     expect(params.get('am') === '47.50' && params.get('tn') === 'GPU time','Wallet request lost its amount or note');
+    expect(!doc.querySelector('.tip-picker'), 'Fixed UPI request has competing USD amounts');
     doc.querySelector('#support .copy-address').click();
     await waitForTasks();
     expect(copied.length === 1 && copied[0] === 'acceptance@bank','Copy did not return the payee address');
+    doc.querySelectorAll('#support .copy-address')[1].click();
+    await waitForTasks();
+    expect(copied[1] === '47.50', 'UPI amount was converted or rounded');
   });
 });
 
@@ -327,6 +439,11 @@ await check('Zelle requires explicit selection and an installed badge opens a sa
       button.click();
       await waitForTasks();
       expect(copied.length === 1 && copied[0] === recipient,'Copy changed the enrolled recipient');
+      doc.querySelectorAll('.tip-preset')[1].click();
+      doc.querySelector('.copy-amount').click();
+      await waitForTasks();
+      expect(copied[1] === '9' && row.textContent.includes('$9 USD') && !row.querySelector('a') && !row.querySelector('.copy-status').textContent,
+        'Zelle amount was not separate from the recipient');
     });
   }
 });
@@ -352,7 +469,7 @@ await check('An explicit Cashtag cannot publish an export for another provider',
     expect($('exporter').hidden && !activeShare($), 'Cashtag left a Venmo export active');
     expect(/Cash App/i.test($('payment-feedback').textContent), 'The conflict does not identify Cash App');
     chooseProvider(win,$,'cashapp');
-    expect(activeShare($)?.href === 'https://cash.app/$AcceptanceCreator', 'The Cashtag did not resolve to Cash App');
+    expect(singleDestination($) === 'https://cash.app/$AcceptanceCreator', 'The Cashtag did not resolve to Cash App');
   });
 });
 
@@ -411,7 +528,7 @@ await check('An Ethereum checksum error clears the export without changing the c
 await check('A pasted link stays available on refresh', async () => {
   await page('/start/?badge=postit&reset=1',(win,doc,$) => { pasteMethod(win,$,directGitHub); });
   await page('/start/?badge=postit',(win,doc,$) => {
-    expect(!$('exporter').hidden && activeShare($)?.href === directGitHub,'Refreshing lost the pasted checkout link');
+    expect(!$('exporter').hidden && singleDestination($) === directGitHub,'Refreshing lost the pasted checkout link');
   });
 });
 
@@ -425,7 +542,7 @@ await check('Ambiguous and malformed recipient input needs an explicit valid pay
         'Ambiguous input was exported or showed no guidance: ' + value);
     }
     pasteMethod(win,$,'https://venmo.com/u/2025550123');
-    expect(activeShare($)?.href === 'https://venmo.com/u/2025550123','An explicit numeric Venmo handle changed');
+    expect(singleDestination($) === 'https://venmo.com/u/2025550123','An explicit numeric Venmo handle changed');
     chooseProvider(win,$,'paypal');
     for (const value of ['0USD','25U']) {
       type(win,$('payment-input'),directPayPal + '/' + value);
@@ -433,7 +550,7 @@ await check('Ambiguous and malformed recipient input needs an explicit valid pay
         'A malformed PayPal.Me amount was exported or showed no guidance');
     }
     pasteMethod(win,$,directPayPal + '/25AUD');
-    expect(activeShare($)?.href === directPayPal + '/25AUD' && /AUD 25/.test($('support-preview').textContent),
+    expect(singleDestination($) === directPayPal + '/25AUD' && /AUD 25/.test($('support-preview').textContent),
       'The PayPal.Me link or preview changed the requested amount or currency');
   });
 });
@@ -454,7 +571,7 @@ await check('A mixed saved draft keeps its entries and blocks sharing until repa
     $('methods').querySelector('[aria-label="Remove invalid saved payment method 2"]').click();
     expect($('exporter').hidden && !activeShare($), 'The remaining invalid entry did not block sharing');
     $('methods').querySelector('[aria-label="Remove invalid saved payment method 2"]').click();
-    expect($('draft-error').hidden && activeShare($)?.href === directPayPal, 'Removing invalid entries did not recover the saved PayPal link');
+    expect($('draft-error').hidden && singleDestination($) === directPayPal, 'Removing invalid entries did not recover the saved PayPal link');
     type(win,$('payment-input'),JSON.stringify({version:2,methods}));
     expect($('exporter').hidden && !activeShare($) && $('payment-input').getAttribute('aria-invalid') === 'true',
       'Pasted configuration JSON left the previous payment link active');
@@ -471,7 +588,7 @@ await check('An unreadable saved draft is preserved until explicitly discarded',
       'An unreadable draft did not block sharing or show how to recover');
     expect(win.localStorage.getItem(key) === damaged, 'Studio overwrote an unreadable draft');
     $('discard-draft').click();
-    expect($('draft-error').hidden && $('discard-draft').hidden && activeShare($)?.href === directPayPal,
+    expect($('draft-error').hidden && $('discard-draft').hidden && singleDestination($) === directPayPal,
       'Discarding the unreadable draft did not allow a new payment link');
   });
 });
@@ -612,6 +729,7 @@ await check('A refreshed gallery draft keeps its platform and choosing the activ
     doc.querySelector('[data-preset=classic]').click();
     expect($('customize').open && art($).getAttribute('aria-label') === 'Custom label', 'Active preset reset its own edits');
     pasteMethod(win, $, directGitHub);
+    $('direct-link').click();
     $('code-mode').click();
     $('platform').value = 'markdown';
     $('platform').dispatchEvent(new win.Event('change', { bubbles: true }));

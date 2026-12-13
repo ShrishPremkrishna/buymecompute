@@ -1,5 +1,5 @@
-import { normalizeBadge } from './profile.mjs?v=7';
-import { galleryBadgeImage } from '../gallery/art.mjs?v=7';
+import { normalizeBadge } from './profile.mjs?v=8';
+import { galleryBadgeImage } from '../gallery/art.mjs?v=8';
 
 export function badgeMarkup(input, galleryBase) {
   const badge = normalizeBadge(input);

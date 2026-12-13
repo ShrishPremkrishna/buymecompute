@@ -1,4 +1,4 @@
-import { normalizeProfile } from './profile.mjs?v=7';
+import { normalizeProfile } from './profile.mjs?v=8';
 
 export function parseRepoRef(value) {
   if (typeof value !== 'string') return null;
