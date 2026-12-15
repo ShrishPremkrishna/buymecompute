@@ -1,2 +1,22 @@
 node_modules/
 .DS_Store
+
+# Local tool state
+.gstack/
+.wrangler/
+.vercel/
+.cache/
+__pycache__/
+
+# Build outputs
+/dist/
+/build/
+/out/
+/coverage/
+.next/
+
+# Secrets and logs
+.env
+.env.*
+*.log
+!.env.example
